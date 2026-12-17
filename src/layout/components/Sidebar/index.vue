@@ -21,6 +21,7 @@
 <script setup lang="ts">
 import { RouteRecordRaw } from 'vue-router';
 import animateConfig from '@/animate';
+import { constantRoutes } from '@/router';
 import { useAppStore } from '@/store/modules/app';
 import { usePermissionStore } from '@/store/modules/permission';
 import { useSettingsStore } from '@/store/modules/settings';
@@ -31,11 +32,43 @@ const route = useRoute();
 const appStore = useAppStore();
 const settingsStore = useSettingsStore();
 const permissionStore = usePermissionStore();
-const sidebarRouters = computed<RouteRecordRaw[]>(() => permissionStore.getSidebarRoutes());
+const merchantFallbackRoutes = computed<RouteRecordRaw[]>(() => {
+  const xiyeRoute = constantRoutes.find((item) => item.path === '/xiye');
+  return (xiyeRoute?.children || [])
+    .filter((item) => !item.hidden)
+    .map((item) => ({
+      ...item,
+      path: item.path?.startsWith('/') ? item.path : `/xiye/${item.path}`
+    }));
+});
+const platformFallbackRoutes = computed<RouteRecordRaw[]>(() => {
+  const platformRoute = constantRoutes.find((item) => item.path === '/xiye-platform');
+  return (platformRoute?.children || [])
+    .filter((item) => !item.hidden)
+    .map((item) => ({
+      ...item,
+      path: item.path?.startsWith('/') ? item.path : `/xiye-platform/${item.path}`
+    }));
+});
+const sidebarRouters = computed<RouteRecordRaw[]>(() => {
+  const routes = permissionStore.getSidebarRoutes() || [];
+  const hasVisibleRoute = routes.some((item) => !item.hidden);
+  if (hasVisibleRoute) {
+    return routes;
+  }
+  if (route.path.startsWith('/xiye') && !route.path.startsWith('/xiye-platform')) {
+    return merchantFallbackRoutes.value;
+  }
+  if (route.path.startsWith('/xiye-platform')) {
+    return platformFallbackRoutes.value;
+  }
+  return routes;
+});
 const showLogo = computed(() => settingsStore.sidebarLogo);
 const sideTheme = computed(() => settingsStore.sideTheme);
 const theme = computed(() => settingsStore.theme);
-const isCollapse = computed(() => !appStore.sidebar.opened);
+const isMerchantDesktop = computed(() => route.path.startsWith('/xiye') && !route.path.startsWith('/xiye-platform') && appStore.device !== 'mobile');
+const isCollapse = computed(() => (isMerchantDesktop.value ? false : !appStore.sidebar.opened));
 
 const activeMenu = computed(() => {
   const { meta, path } = route;

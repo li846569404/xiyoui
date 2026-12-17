@@ -4,6 +4,14 @@ import { HttpStatus } from '@/enums/RespEnum';
 import { getLanguage } from '@/lang';
 import cache from '@/plugins/cache';
 import router from '@/router';
+
+const getReloginPath = () => {
+  const currentPath = router.currentRoute.value.path || '/';
+  if (currentPath === '/merchant-login' || (currentPath.startsWith('/xiye') && !currentPath.startsWith('/xiye-platform'))) {
+    return '/merchant-login';
+  }
+  return '/login';
+};
 import { useUserStore } from '@/store/modules/user';
 import { getToken } from '@/utils/auth';
 import { decryptBase64, decryptWithAes, encryptBase64, encryptWithAes, generateAesKey } from '@/utils/crypto';
@@ -221,7 +229,7 @@ service.interceptors.response.use(
 							.logout()
 							.then(() => {
 								router.replace({
-									path: "/login",
+									path: getReloginPath(),
 									query: {
 										redirect: encodeURIComponent(
 											router.currentRoute.value.fullPath || "/",

@@ -6,6 +6,7 @@ import type { LoginData, LoginResult } from '@/api/types';
 import type { RuoYiAjaxResult } from '@/utils/api-types';
 import { getInfo as getUserInfo, login as loginApi, logout as logoutApi } from '@/api/login';
 import defAva from '@/assets/images/profile.jpg';
+import { useMerchantContextStore } from '@/store/modules/merchantContext';
 import { getToken, removeToken, setToken } from '@/utils/auth';
 
 export const useUserStore = defineStore('user', () => {
@@ -23,6 +24,7 @@ export const useUserStore = defineStore('user', () => {
    * @returns
    */
   const login = async (userInfo: LoginData): Promise<void> => {
+    useMerchantContextStore().reset();
     const [err, res] = await to(loginApi(userInfo));
     if (res) {
       const data = (res as RuoYiAjaxResult<LoginResult>).data;
@@ -65,6 +67,7 @@ export const useUserStore = defineStore('user', () => {
 
   // 注销
   const logout = async (): Promise<void> => {
+    useMerchantContextStore().reset();
     await logoutApi();
     token.value = '';
     roles.value = [];

@@ -72,9 +72,12 @@
 
         <div class="form-meta">
           <el-checkbox v-model="loginForm.rememberMe">{{ $t('login.rememberPassword') }}</el-checkbox>
-          <router-link v-if="register" class="link-type" :to="'/register'">
-            {{ $t('login.switchRegisterPage') }}
-          </router-link>
+          <div class="form-links">
+            <router-link class="link-type" :to="'/merchant-login'">商户端登录</router-link>
+            <router-link v-if="register" class="link-type" :to="'/register'">
+              {{ $t('login.switchRegisterPage') }}
+            </router-link>
+          </div>
         </div>
 
         <div class="social-panel">
@@ -432,6 +435,12 @@ onMounted(() => {
   margin: -2px 0 18px;
 }
 
+.form-links {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
 .social-panel {
   display: flex;
   align-items: center;
@@ -574,6 +583,12 @@ onMounted(() => {
 
   .captcha-row :deep(.el-form-item__content) {
     grid-template-columns: 1fr;
+  }
+
+  .form-links {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
   }
 }
 </style>

@@ -1,0 +1,77 @@
+.form-page {
+  min-height: calc(100vh - 84px);
+  display: grid;
+  place-items: start center;
+  padding: 26px;
+  background:
+    radial-gradient(circle at 8% 0%, rgb(230 244 255 / 70%), transparent 28%),
+    linear-gradient(180deg, #f8fbff 0%, #f5f7fb 52%, #f7f8fb 100%);
+}
+
+.form-card {
+  width: min(100%, 760px);
+  padding: 30px;
+  background: #fff;
+  border: 1px solid rgb(226 232 240 / 86%);
+  border-radius: 32px;
+  box-shadow: 0 22px 56px rgb(15 23 42 / 8%);
+
+  p {
+    margin: 0;
+    color: #667085;
+  }
+
+  h1 {
+    margin: 8px 0 24px;
+    color: #101828;
+  }
+}
+
+.form-section {
+  padding: 20px;
+  margin-bottom: 18px;
+  background: #f8fafc;
+  border: 1px solid #edf2f7;
+  border-radius: 24px;
+}
+
+.form-section-title {
+  margin-bottom: 16px;
+
+  h2 {
+    margin: 0;
+    color: #101828;
+    font-size: 18px;
+  }
+
+  span {
+    display: block;
+    margin-top: 6px;
+    color: #667085;
+  }
+}
+
+.fixed-actions {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 16px;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0%), #fff 42%);
+}
+
+@media (max-width: 640px) {
+  .form-page {
+    padding: 14px;
+  }
+
+  .form-card {
+    padding: 20px;
+    border-radius: 26px;
+  }
+
+  .fixed-actions {
+    flex-direction: column;
+  }
+}

@@ -10,11 +10,12 @@
         />
       </div>
       <router-link v-else-if="showLogo" to="/" class="navtop-logo-shell">
-        <img :src="appLogo" class="navtop-logo-icon" alt="logo" />
+        <span class="navtop-logo-icon">序</span>
+        <span class="navtop-logo-text">西野序</span>
       </router-link>
 
       <div class="nav-context">
-        <breadcrumb v-if="navType == NavTypeEnum.LEFT" id="breadcrumb-container" class="breadcrumb-container" />
+        <breadcrumb v-if="navType == NavTypeEnum.LEFT && !isMerchantLayout" id="breadcrumb-container" class="breadcrumb-container" />
         <top-nav v-if="navType == NavTypeEnum.MIX" id="topmenu-container" class="topmenu-container" />
 
         <template v-if="navType == NavTypeEnum.TOP">
@@ -23,58 +24,66 @@
       </div>
     </div>
     <div class="right-menu flex align-center">
+      <xiye-store-selector />
       <template v-if="appStore.device !== 'mobile'">
-        <search-menu ref="searchMenuRef" />
-        <el-tooltip content="搜索" effect="dark" placement="bottom">
-          <div class="right-menu-item hover-effect" @click="openSearchMenu">
-            <svg-icon class-name="search-icon" icon-class="search" />
+        <template v-if="!isMerchantLayout">
+          <search-menu ref="searchMenuRef" />
+          <el-tooltip content="搜索" effect="dark" placement="bottom">
+            <div class="right-menu-item hover-effect" @click="openSearchMenu">
+              <svg-icon class-name="search-icon" icon-class="search" />
+            </div>
+          </el-tooltip>
+          <el-tooltip :content="$t('navbar.message')" effect="dark" placement="bottom">
+            <div>
+              <el-popover placement="bottom" trigger="click" transition="el-zoom-in-top" :width="300" :persistent="false">
+                <template #reference>
+                  <el-badge :value="noticeStore.unreadCount.value > 0 ? noticeStore.unreadCount.value : ''" :max="99">
+                    <div class="right-menu-item hover-effect message-trigger">
+                      <svg-icon icon-class="message" />
+                    </div>
+                  </el-badge>
+                </template>
+                <template #default>
+                  <notice></notice>
+                </template>
+              </el-popover>
+            </div>
+          </el-tooltip>
+          <el-tooltip content="Github" effect="dark" placement="bottom">
+            <ruo-yi-git id="ruoyi-git" class="right-menu-item hover-effect" />
+          </el-tooltip>
+
+          <el-tooltip :content="$t('navbar.document')" effect="dark" placement="bottom">
+            <ruo-yi-doc id="ruoyi-doc" class="right-menu-item hover-effect" />
+          </el-tooltip>
+
+          <el-tooltip :content="$t('navbar.language')" effect="dark" placement="bottom">
+            <lang-select id="lang-select" class="right-menu-item hover-effect" />
+          </el-tooltip>
+
+          <el-tooltip :content="$t('navbar.layoutSize')" effect="dark" placement="bottom">
+            <size-select id="size-select" class="right-menu-item hover-effect" />
+          </el-tooltip>
+        </template>
+        <el-tooltip :content="isFullscreen ? '退出全屏' : '进入全屏'" effect="dark" placement="bottom">
+          <div class="right-menu-item hover-effect fullscreen-action" @click="toggleFullscreen">
+            <svg-icon :icon-class="isFullscreen ? 'exit-fullscreen' : 'fullscreen'" />
+            <span v-if="isMerchantLayout" class="fullscreen-action__text">{{ isFullscreen ? '退出全屏' : '进入全屏' }}</span>
           </div>
-        </el-tooltip>
-        <!-- 消息 -->
-        <el-tooltip :content="$t('navbar.message')" effect="dark" placement="bottom">
-          <div>
-            <el-popover placement="bottom" trigger="click" transition="el-zoom-in-top" :width="300" :persistent="false">
-              <template #reference>
-                <el-badge :value="noticeStore.unreadCount.value > 0 ? noticeStore.unreadCount.value : ''" :max="99">
-                  <div class="right-menu-item hover-effect message-trigger">
-                    <svg-icon icon-class="message" />
-                  </div>
-                </el-badge>
-              </template>
-              <template #default>
-                <notice></notice>
-              </template>
-            </el-popover>
-          </div>
-        </el-tooltip>
-        <el-tooltip content="Github" effect="dark" placement="bottom">
-          <ruo-yi-git id="ruoyi-git" class="right-menu-item hover-effect" />
-        </el-tooltip>
-
-        <el-tooltip :content="$t('navbar.document')" effect="dark" placement="bottom">
-          <ruo-yi-doc id="ruoyi-doc" class="right-menu-item hover-effect" />
-        </el-tooltip>
-
-        <el-tooltip :content="$t('navbar.full')" effect="dark" placement="bottom">
-          <screenfull id="screenfull" class="right-menu-item hover-effect" />
-        </el-tooltip>
-
-        <el-tooltip :content="$t('navbar.language')" effect="dark" placement="bottom">
-          <lang-select id="lang-select" class="right-menu-item hover-effect" />
-        </el-tooltip>
-
-        <el-tooltip :content="$t('navbar.layoutSize')" effect="dark" placement="bottom">
-          <size-select id="size-select" class="right-menu-item hover-effect" />
         </el-tooltip>
       </template>
-      <div class="avatar-container">
+      <div class="avatar-container" :class="{ 'avatar-container--merchant': isMerchantLayout }">
         <el-dropdown class="avatar-dropdown" trigger="click" @command="handleCommand">
-          <div class="avatar-wrapper">
+          <div v-if="!isMerchantLayout" class="avatar-wrapper">
             <img :src="userStore.avatar" class="user-avatar" />
             <div class="avatar-meta">
               <span class="avatar-name">{{ displayName }}</span>
               <span class="avatar-role">Workspace</span>
             </div>
+            <el-icon class="avatar-arrow"><caret-bottom /></el-icon>
+          </div>
+          <div v-else class="merchant-account-trigger">
+            <span>账号</span>
             <el-icon class="avatar-arrow"><caret-bottom /></el-icon>
           </div>
           <template #dropdown>
@@ -99,7 +108,6 @@
 <script setup lang="ts">
 import type { ElMessageBoxOptions } from 'element-plus';
 import { CaretBottom } from '@element-plus/icons-vue';
-import appLogo from '@/assets/logo/logo.png';
 import { NavTypeEnum } from '@/enums/NavTypeEnum';
 import tab from '@/plugins/tab';
 import router from '@/router';
@@ -110,15 +118,19 @@ import { useUserStore } from '@/store/modules/user';
 import notice from './notice/index.vue';
 import TopBar from './TopBar/index.vue';
 import SearchMenu from './TopBar/search.vue';
+import XiyeStoreSelector from './XiyeStoreSelector/index.vue';
 
 const appStore = useAppStore();
 const userStore = useUserStore();
 const settingsStore = useSettingsStore();
 const noticeStore = storeToRefs(useNoticeStore());
+const route = useRoute();
+const { isFullscreen, toggle: toggleFullscreen } = useFullscreen(document.documentElement);
 
 const navType = computed(() => settingsStore.navType);
 const showLogo = computed(() => settingsStore.sidebarLogo);
 const displayName = computed(() => userStore.nickname || '管理员');
+const isMerchantLayout = computed(() => route.path.startsWith('/xiye') && !route.path.startsWith('/xiye-platform'));
 
 // 搜索菜单
 const searchMenuRef = ref<InstanceType<typeof SearchMenu>>();
@@ -172,12 +184,14 @@ const handleCommand = (command: string) => {
   }
 
   .navtop-logo-shell {
-    width: 48px;
+    width: auto;
     height: 40px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     margin-right: 12px;
+    padding: 0 12px 0 5px;
+    gap: 8px;
     flex-shrink: 0;
     border-radius: 14px;
     border: 1px solid var(--app-surface-border);
@@ -198,10 +212,23 @@ const handleCommand = (command: string) => {
   }
 
   .navtop-logo-icon {
+    display: grid;
+    place-items: center;
+    flex: 0 0 32px;
     width: 32px;
     height: 32px;
-    display: block;
+    color: #175cd3;
+    font-weight: 800;
+    background: linear-gradient(145deg, #fff, #eff8ff);
+    border: 1px solid rgba(132, 202, 255, 0.82);
     border-radius: 11px;
+    object-fit: contain;
+  }
+
+  .navtop-logo-text {
+    color: var(--app-text-title);
+    font-weight: 700;
+    white-space: nowrap;
   }
 
   .topbar-container {
@@ -240,6 +267,49 @@ const handleCommand = (command: string) => {
 
 .align-center {
   align-items: center;
+}
+
+.fullscreen-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fullscreen-action__text {
+  font-size: 13px;
+  color: var(--app-text-muted);
+  white-space: nowrap;
+}
+
+.avatar-container--merchant {
+  margin-left: 4px;
+}
+
+.merchant-account-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--app-surface-bg);
+  border: 1px solid var(--app-surface-border);
+  box-shadow: var(--app-shadow-sm);
+  color: var(--app-text-regular);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+
+  &:hover {
+    transform: translateY(-1px);
+    border-color: rgba(59, 130, 246, 0.22);
+    box-shadow: 0 10px 22px rgba(15, 23, 42, 0.08);
+  }
 }
 
 .navbar {

@@ -2,16 +2,14 @@
   <div class="sidebar-logo-container" :class="{ collapse: collapse }">
     <transition :enter-active-class="animateConfig.logoAnimate.enter" mode="out-in">
       <router-link v-if="collapse" key="collapse" class="sidebar-logo-link" to="/">
-        <img v-if="logo" :src="logo" class="sidebar-logo" />
-        <h1 v-else class="sidebar-title">
-          {{ title }}
-        </h1>
+        <span class="xiyo-logo-mark">{{ collapseMark }}</span>
       </router-link>
       <router-link v-else key="expand" class="sidebar-logo-link" to="/">
-        <img v-if="logo" :src="logo" class="sidebar-logo" />
-        <h1 class="sidebar-title">
-          {{ title }}
-        </h1>
+        <span v-if="!isMerchantLayout" class="xiyo-logo-mark">{{ collapseMark }}</span>
+        <span class="xiyo-logo-copy">
+          <strong>{{ displayTitle }}</strong>
+          <small>{{ displaySubTitle }}</small>
+        </span>
       </router-link>
     </transition>
   </div>
@@ -19,8 +17,8 @@
 
 <script setup lang="ts">
 import animateConfig from '@/animate';
-import logo from '@/assets/logo/logo.png';
 import { NavTypeEnum } from '@/enums/NavTypeEnum';
+import { useMerchantContextStore } from '@/store/modules/merchantContext';
 import { useSettingsStore } from '@/store/modules/settings';
 
 defineProps({
@@ -32,12 +30,28 @@ defineProps({
 
 const title = import.meta.env.VITE_APP_LOGO_TITLE;
 const settingsStore = useSettingsStore();
+const merchantContextStore = useMerchantContextStore();
+const route = useRoute();
 const sideTheme = computed(() => settingsStore.sideTheme);
 const isTopNav = computed(() => settingsStore.navType === NavTypeEnum.TOP);
+const isMerchantLayout = computed(() => route.path.startsWith('/xiye') && !route.path.startsWith('/xiye-platform'));
 const isDarkSide = computed(() => !isTopNav.value && sideTheme.value === 'theme-dark');
 const logoSurface = computed(() => (isDarkSide.value ? 'rgba(255, 255, 255, 0.04)' : '#f8fafc'));
 const logoBorder = computed(() => (isDarkSide.value ? 'rgba(148, 163, 184, 0.12)' : '#e5e7eb'));
 const logoTextColor = computed(() => (isDarkSide.value ? '#f8fbff' : 'var(--app-text-title)'));
+const displayTitle = computed(() => {
+  if (isMerchantLayout.value) {
+    return merchantContextStore.context?.merchantName || '西野序商户端';
+  }
+  return title;
+});
+const displaySubTitle = computed(() => {
+  if (isMerchantLayout.value) {
+    return merchantContextStore.currentStoreName || '当前门店';
+  }
+  return 'Xiyo Platform';
+});
+const collapseMark = computed(() => (isMerchantLayout.value ? '店' : '序'));
 </script>
 
 <style lang="scss" scoped>
@@ -53,14 +67,14 @@ const logoTextColor = computed(() => (isDarkSide.value ? '#f8fbff' : 'var(--app-
 .sidebar-logo-container {
   position: relative;
   flex-shrink: 0;
-  height: 46px;
-  line-height: 46px;
-  padding: 0 8px;
-  margin-top: 8px;
+  height: 50px;
+  line-height: 50px;
+  padding: 0 10px;
+  margin-top: 16px;
+  margin-bottom: 10px;
   background: transparent;
   text-align: center;
   overflow: hidden;
-  margin-bottom: 0;
 
   & .sidebar-logo-link {
     height: 100%;
@@ -68,31 +82,53 @@ const logoTextColor = computed(() => (isDarkSide.value ? '#f8fbff' : 'var(--app-
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
-    border-radius: 14px;
+    gap: 10px;
+    border-radius: 12px;
     background: v-bind(logoSurface);
     border: 1px solid v-bind(logoBorder);
 
-    & .sidebar-logo {
-      width: 28px;
-      height: 28px;
-      vertical-align: middle;
-      margin-right: 0;
-      margin-left: 0;
-      border-radius: 10px;
-      box-shadow: none;
+    .xiyo-logo-mark {
+      display: inline-grid;
+      place-items: center;
+      flex: 0 0 32px;
+      width: 32px;
+      height: 32px;
+      color: #175cd3;
+      font-size: 17px;
+      font-weight: 800;
+      line-height: 1;
+      background: linear-gradient(145deg, #fff, #eff8ff);
+      border: 1px solid rgba(132, 202, 255, 0.82);
+      border-radius: 11px;
+      box-shadow: 0 8px 18px rgba(21, 112, 239, 0.12);
     }
 
-    & .sidebar-title {
-      display: inline-block;
-      margin: 0;
-      color: v-bind(logoTextColor);
-      font-weight: 600;
-      line-height: 1;
-      font-size: 15px;
-      letter-spacing: 0.02em;
-      font-family: 'MiSans', 'HarmonyOS Sans SC', 'PingFang SC', sans-serif;
-      vertical-align: middle;
+    .xiyo-logo-copy {
+      display: grid;
+      flex: 1;
+      min-width: 0;
+      gap: 3px;
+      text-align: left;
+      overflow: hidden;
+
+      strong {
+        overflow: hidden;
+        color: v-bind(logoTextColor);
+        font-weight: 700;
+        font-size: 15px;
+        line-height: 1;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      small {
+        color: #667085;
+        font-size: 11px;
+        line-height: 1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
     }
   }
 
@@ -101,8 +137,25 @@ const logoTextColor = computed(() => (isDarkSide.value ? '#f8fbff' : 'var(--app-
       padding: 0;
     }
 
-    .sidebar-logo {
-      margin-right: 0;
+    .xiyo-logo-copy {
+      display: none;
+    }
+  }
+
+  &:not(.collapse) {
+    .sidebar-logo-link {
+      justify-content: flex-start;
+      padding: 0 12px;
+    }
+
+    .xiyo-logo-copy {
+      strong {
+        font-size: 16px;
+      }
+
+      small {
+        font-size: 12px;
+      }
     }
   }
 }

@@ -2,12 +2,12 @@
   <div :class="classObj" class="app-wrapper" :style="{ '--current-color': theme }">
     <div v-if="device === 'mobile' && sidebar.opened" class="drawer-bg" @click="handleClickOutside" />
     <side-bar v-if="showSidebar" class="sidebar-container" />
-    <div :class="{ hasTagsView: needTagsView, sidebarHide: sidebar.hide }" class="main-container">
-      <div :class="{ 'fixed-header': fixedHeader }" class="layout-header">
-        <navbar @set-layout="setLayout" />
-        <tags-view v-if="needTagsView" />
+    <div :class="{ hasTagsView: needTagsView, sidebarHide: sidebar.hide, 'merchant-clean-layout': isMerchantLayout }" class="main-container">
+      <div v-if="showLayoutHeader" :class="{ 'fixed-header': enableFixedHeader }" class="layout-header">
+        <navbar v-if="showNavbar" @set-layout="setLayout" />
+        <tags-view v-if="showTagsView" />
       </div>
-      <app-main :class="{ 'with-fixed-header': fixedHeader, 'with-tags-view': needTagsView }" />
+      <app-main :class="{ 'with-fixed-header': enableFixedHeader, 'with-tags-view': showTagsView }" />
       <settings ref="settingRef" />
     </div>
   </div>
@@ -28,6 +28,14 @@ const device = computed(() => useAppStore().device);
 const needTagsView = computed(() => settingsStore.tagsView);
 const fixedHeader = computed(() => settingsStore.fixedHeader);
 const layout = computed(() => settingsStore.navType);
+const route = useRoute();
+const appStore = useAppStore();
+const isMerchantLayout = computed(() => route.path.startsWith('/xiye') && !route.path.startsWith('/xiye-platform'));
+const isMerchantDesktop = computed(() => isMerchantLayout.value && device.value !== 'mobile');
+const showTagsView = computed(() => needTagsView.value && !isMerchantLayout.value);
+const showNavbar = computed(() => !(isMerchantLayout.value && device.value !== 'mobile'));
+const showLayoutHeader = computed(() => showNavbar.value || showTagsView.value);
+const enableFixedHeader = computed(() => fixedHeader.value && showNavbar.value);
 
 // 根据布局模式判断是否显示侧边栏
 const showSidebar = computed(() => {
@@ -36,10 +44,11 @@ const showSidebar = computed(() => {
 });
 
 const classObj = computed(() => ({
-  hideSidebar: !sidebar.value.opened,
-  openSidebar: sidebar.value.opened,
+  hideSidebar: isMerchantDesktop.value ? false : !sidebar.value.opened,
+  openSidebar: isMerchantDesktop.value ? true : sidebar.value.opened,
   withoutAnimation: sidebar.value.withoutAnimation,
-  mobile: device.value === 'mobile'
+  mobile: device.value === 'mobile',
+  'merchant-sidebar-comfy': isMerchantDesktop.value
 }));
 
 const { width } = useWindowSize();
@@ -49,10 +58,23 @@ watch(
   width,
   w => {
     if (w - 1 < WIDTH) {
-      useAppStore().toggleDevice('mobile');
-      useAppStore().closeSideBar({ withoutAnimation: true });
+      appStore.toggleDevice('mobile');
+      appStore.closeSideBar({ withoutAnimation: true });
     } else {
-      useAppStore().toggleDevice('desktop');
+      appStore.toggleDevice('desktop');
+      if (isMerchantLayout.value && !appStore.sidebar.opened) {
+        appStore.toggleSideBar(true);
+      }
+    }
+  },
+  { immediate: true }
+);
+
+watch(
+  () => route.path,
+  currentPath => {
+    if (currentPath.startsWith('/xiye') && !currentPath.startsWith('/xiye-platform') && device.value !== 'mobile' && !appStore.sidebar.opened) {
+      appStore.toggleSideBar(true);
     }
   },
   { immediate: true }
@@ -69,7 +91,7 @@ onMounted(async () => {
 });
 
 const handleClickOutside = () => {
-  useAppStore().closeSideBar({ withoutAnimation: false });
+  appStore.closeSideBar({ withoutAnimation: false });
 };
 
 const setLayout = () => {
@@ -114,6 +136,13 @@ const setLayout = () => {
   background: transparent;
 }
 
+.merchant-clean-layout {
+  .layout-header {
+    gap: 0;
+    padding-bottom: 0;
+  }
+}
+
 .fixed-header {
   position: fixed;
   top: 0;
@@ -133,5 +162,41 @@ const setLayout = () => {
 .mobile .fixed-header {
   width: 100%;
   top: 0;
+}
+
+.merchant-sidebar-comfy {
+  :deep(.sidebar-container) {
+    width: 216px !important;
+  }
+
+  :deep(.main-container) {
+    margin-left: 228px;
+  }
+
+  :deep(.sidebar-shell) {
+    padding: 12px 10px 14px;
+  }
+
+  :deep(.sidebar-shell .el-menu-item),
+  :deep(.sidebar-shell .el-sub-menu__title),
+  :deep(.sidebar-shell .submenu-title-noDropdown),
+  :deep(.sidebar-shell .nest-menu .el-sub-menu > .el-sub-menu__title),
+  :deep(.sidebar-shell .el-sub-menu .el-menu-item) {
+    height: 44px !important;
+    margin: 4px 6px !important;
+    border-radius: 12px !important;
+    font-size: 15px;
+  }
+
+  :deep(.sidebar-shell .el-menu-item .svg-icon),
+  :deep(.sidebar-shell .el-sub-menu__title .svg-icon) {
+    margin-right: 12px;
+    font-size: 16px;
+  }
+
+  :deep(.sidebar-shell .menu-title) {
+    font-weight: 600;
+    letter-spacing: 0;
+  }
 }
 </style>
