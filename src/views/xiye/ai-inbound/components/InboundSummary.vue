@@ -31,12 +31,12 @@ const items = computed(() => [
   gap: 12px;
   padding: 14px;
   border: 1px solid #e2e8f0;
-  border-radius: 24px;
+  border-radius: 8px;
   background: #f8fafc;
 
   div {
     padding: 12px;
-    border-radius: 18px;
+    border-radius: 8px;
     background: #fff;
   }
 
@@ -66,7 +66,7 @@ const items = computed(() => [
 @media (max-width: 680px) {
   .summary-bar {
     grid-template-columns: 1fr;
-    border-radius: 22px;
+    border-radius: 8px;
   }
 }
 </style>

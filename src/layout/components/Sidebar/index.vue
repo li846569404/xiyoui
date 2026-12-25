@@ -1,27 +1,27 @@
 <template>
-  <div class="sidebar-shell" :class="{ 'has-logo': showLogo }" :style="menuStyle">
-    <logo v-if="showLogo" :collapse="isCollapse" />
+  <div class="sidebar-shell" :class="{ 'has-logo': showLogo, 'business-sidebar': isBusinessLayout }" :style="menuStyle">
+    <router-link v-if="isBusinessLayout" class="merchant-wordmark" :to="isMerchantLayout ? '/xiye/dashboard' : '/xiye-platform/dashboard'">
+      <span>OOTD<sup>✳</sup></span>
+      <small>{{ isMerchantLayout ? '商户后台' : '平台管理' }}</small>
+    </router-link>
+    <logo v-else-if="showLogo" :collapse="isCollapse" />
     <el-scrollbar :class="sideTheme" wrap-class="scrollbar-wrapper">
-      <transition :enter-active-class="animateConfig.menuSearchAnimate.enter" mode="out-in">
-        <el-menu
-          :default-active="activeMenu"
-          :collapse="isCollapse"
-          :unique-opened="true"
-          :collapse-transition="false"
-          :popper-offset="12"
-          mode="vertical"
-        >
-          <sidebar-item v-for="(r, index) in sidebarRouters" :key="r.path + index" :item="r" :base-path="r.path" />
-        </el-menu>
-      </transition>
+      <el-menu
+        :default-active="activeMenu"
+        :collapse="isCollapse"
+        :unique-opened="true"
+        :collapse-transition="false"
+        :popper-offset="12"
+        mode="vertical"
+      >
+        <sidebar-item v-for="(r, index) in sidebarRouters" :key="r.path + index" :item="r" :base-path="r.path" />
+      </el-menu>
     </el-scrollbar>
   </div>
 </template>
 
 <script setup lang="ts">
 import { RouteRecordRaw } from 'vue-router';
-import animateConfig from '@/animate';
-import { constantRoutes } from '@/router';
 import { useAppStore } from '@/store/modules/app';
 import { usePermissionStore } from '@/store/modules/permission';
 import { useSettingsStore } from '@/store/modules/settings';
@@ -32,55 +32,16 @@ const route = useRoute();
 const appStore = useAppStore();
 const settingsStore = useSettingsStore();
 const permissionStore = usePermissionStore();
-const merchantFallbackRoutes = computed<RouteRecordRaw[]>(() => {
-  const xiyeRoute = constantRoutes.find((item) => item.path === '/xiye');
-  return (xiyeRoute?.children || [])
-    .filter((item) => !item.hidden)
-    .map((item) => ({
-      ...item,
-      path: item.path?.startsWith('/') ? item.path : `/xiye/${item.path}`
-    }));
-});
-const platformFallbackRoutes = computed<RouteRecordRaw[]>(() => {
-  const platformRoute = constantRoutes.find((item) => item.path === '/xiye-platform');
-  return (platformRoute?.children || [])
-    .filter((item) => !item.hidden)
-    .map((item) => ({
-      ...item,
-      path: item.path?.startsWith('/') ? item.path : `/xiye-platform/${item.path}`
-    }));
-});
-const sidebarRouters = computed<RouteRecordRaw[]>(() => {
-  const routes = permissionStore.getSidebarRoutes() || [];
-  const hasVisibleRoute = routes.some((item) => !item.hidden);
-  if (hasVisibleRoute) {
-    return routes;
-  }
-  if (route.path.startsWith('/xiye') && !route.path.startsWith('/xiye-platform')) {
-    return merchantFallbackRoutes.value;
-  }
-  if (route.path.startsWith('/xiye-platform')) {
-    return platformFallbackRoutes.value;
-  }
-  return routes;
-});
+const sidebarRouters = computed<RouteRecordRaw[]>(() => permissionStore.getSidebarRoutes() || []);
 const showLogo = computed(() => settingsStore.sidebarLogo);
-const sideTheme = computed(() => settingsStore.sideTheme);
-const theme = computed(() => settingsStore.theme);
-const isMerchantDesktop = computed(() => route.path.startsWith('/xiye') && !route.path.startsWith('/xiye-platform') && appStore.device !== 'mobile');
-const isCollapse = computed(() => (isMerchantDesktop.value ? false : !appStore.sidebar.opened));
-
-const activeMenu = computed(() => {
-  const { meta, path } = route;
-  // if set path, the sidebar will highlight the path you set
-  if (meta.activeMenu) {
-    return meta.activeMenu;
-  }
-  return path;
-});
-
+const isMerchantLayout = computed(() => route.path.startsWith('/xiye') && !route.path.startsWith('/xiye-platform'));
+const isBusinessLayout = computed(() => route.path.startsWith('/xiye'));
+const sideTheme = computed(() => (isBusinessLayout.value ? 'theme-light' : settingsStore.sideTheme));
+const theme = computed(() => (isBusinessLayout.value ? '#d94a32' : settingsStore.theme));
+const isCollapse = computed(() => (appStore.device === 'mobile' ? false : !appStore.sidebar.opened));
+const activeMenu = computed(() => String(route.meta.activeMenu || route.path));
 const bgColor = computed(() => (sideTheme.value === 'theme-dark' ? '#111827' : '#ffffff'));
-const textColor = computed(() => (sideTheme.value === 'theme-dark' ? '#e5edf8' : '#1f2937'));
+const textColor = computed(() => (sideTheme.value === 'theme-dark' ? '#e5edf8' : '#18181b'));
 const menuStyle = computed(() => ({
   backgroundColor: bgColor.value,
   '--el-menu-bg-color': bgColor.value,
@@ -102,20 +63,7 @@ const menuStyle = computed(() => ({
   background: v-bind(bgColor) !important;
   overflow: hidden;
 }
-
-:deep(.el-scrollbar__view) {
-  min-height: 0;
-  padding-bottom: 12px;
-}
-
-:deep(.el-scrollbar) {
-  flex: 1;
-  min-height: 0;
-  height: auto !important;
-}
-
-:deep(.el-scrollbar__wrap) {
-  height: 100%;
-  overflow-x: hidden;
-}
+:deep(.el-scrollbar__view) { min-height: 0; padding-bottom: 12px; }
+:deep(.el-scrollbar) { flex: 1; min-height: 0; height: auto !important; }
+:deep(.el-scrollbar__wrap) { height: 100%; overflow-x: hidden; }
 </style>

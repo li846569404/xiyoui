@@ -21,9 +21,11 @@ export default defineConfig(({ mode, command }) => {
       open: true,
       proxy: {
         [env.VITE_APP_BASE_API]: {
-          target: 'http://localhost:8085',
+          target: env.VITE_APP_PROXY_TARGET || 'http://localhost:8085',
           changeOrigin: true,
           ws: true,
+          timeout: 1800000,
+          proxyTimeout: 1800000,
           rewrite: path => path.replace(new RegExp('^' + env.VITE_APP_BASE_API), '')
         }
       }

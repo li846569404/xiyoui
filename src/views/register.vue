@@ -2,13 +2,9 @@
   <div class="register">
     <div class="register-shell">
       <section class="register-brand">
-        <span class="brand-pill">Plus UI Workspace</span>
-        <h1 class="brand-title">企业级后台管理系统</h1>
-        <p class="brand-desc">
-          真正面向企业级的应用框架 组件化 模块化 轻耦合 高扩展 针对企业痛点 业界一流技术栈
-          <br />
-          重写 RuoYi-Vue 所有功能 集成 Sa-Token、Mybatis-Plus、WarmFlow、SpringDoc、Hutool、OSS 定期同步。
-        </p>
+        <span class="brand-pill">OOTD</span>
+        <h1 class="brand-title">服装门店管理平台</h1>
+        <p class="brand-desc">管理商户和门店，查看经营数据，配置套餐与 AI 使用额度。</p>
         <div class="brand-highlights">
           <span v-for="item in highlights" :key="item" class="highlight-chip">{{ item }}</span>
         </div>
@@ -115,11 +111,11 @@ import { RegisterForm } from '@/api/types';
 const title = import.meta.env.VITE_APP_TITLE;
 const currentYear = new Date().getFullYear();
 const quickStats = [
-  { label: '细粒度权限管理', value: '动态权限控制' },
-  { label: '主流技术栈', value: '全栈技术集成' },
-  { label: 'UI样式', value: '卡片式' }
+  { label: '门店与员工', value: '商户管理' },
+  { label: '套餐与额度', value: '权益配置' },
+  { label: '数据与趋势', value: '经营看板' }
 ];
-const highlights = ['技术栈全面升级', '动态菜单', '多主题布局', '深浅色主题'];
+const highlights = ['多门店', 'AI 入库', '商品库存', '销售收银'];
 const router = useRouter();
 
 const { t } = useI18n();

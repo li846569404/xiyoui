@@ -1,110 +1,111 @@
 <template>
   <div class="platform-page operlog-page">
-    <PlatformPageHeader eyebrow="Audit Log" title="平台审计记录" description="跟踪套餐调整、额度变更、价格修改、停用商户和重置密码等关键操作。" />
+    <PlatformPageHeader title="操作日志" description="查询系统真实记录的操作模块、操作人、请求结果和耗时。">
+      <template #actions><el-button icon="Refresh" :loading="loading" @click="getList">刷新</el-button></template>
+    </PlatformPageHeader>
 
-    <section class="filter-card refined-filter">
-      <el-input v-model="query.operator" clearable placeholder="操作人">
-        <template #prefix><el-icon><Search /></el-icon></template>
-      </el-input>
-      <el-select v-model="query.type" clearable placeholder="操作类型">
-        <el-option v-for="item in types" :key="item" :label="item" :value="item" />
+    <section class="filter-card" aria-label="操作日志筛选">
+      <el-input v-model="query.title" clearable placeholder="系统模块" @keyup.enter="handleQuery" />
+      <el-input v-model="query.operName" clearable placeholder="操作人员" @keyup.enter="handleQuery" />
+      <el-input v-model="query.operIp" clearable placeholder="操作地址" @keyup.enter="handleQuery" />
+      <el-select v-model="query.businessType" clearable placeholder="操作类型">
+        <el-option v-for="item in sys_oper_type" :key="item.value" :label="item.label" :value="item.value" />
       </el-select>
-      <el-date-picker v-model="query.dateRange" type="daterange" start-placeholder="开始" end-placeholder="结束" value-format="YYYY-MM-DD" />
+      <el-select v-model="query.status" clearable placeholder="操作状态">
+        <el-option label="正常" value="0" /><el-option label="失败" value="1" />
+      </el-select>
+      <el-button type="primary" icon="Search" @click="handleQuery">查询</el-button>
+      <el-button icon="Refresh" @click="resetQuery">重置</el-button>
     </section>
 
-    <section class="table-card desktop-table">
-      <el-table :data="filteredLogs" class="clean-table" row-key="id">
-        <el-table-column label="操作" min-width="240">
-          <template #default="{ row }">
-            <div class="entity-cell">
-              <strong>{{ row.type }}</strong>
-              <span>{{ row.target }} · {{ row.operator }}</span>
-            </div>
-          </template>
+    <section class="table-card">
+      <div v-if="loadError" class="error-state" role="alert"><span>{{ loadError }}</span><el-button size="small" @click="getList">重试</el-button></div>
+      <el-table v-loading="loading" :data="rows" class="clean-table" row-key="operId">
+        <el-table-column label="日志编号" prop="operId" width="110" />
+        <el-table-column label="系统模块" prop="title" min-width="180" show-overflow-tooltip />
+        <el-table-column label="操作类型" width="110" align="center">
+          <template #default="{ row }"><dict-tag :options="sys_oper_type" :value="row.businessType" /></template>
         </el-table-column>
-        <el-table-column label="变更前" min-width="160" prop="before" />
-        <el-table-column label="变更后" min-width="160" prop="after" />
-        <el-table-column label="时间" width="170" prop="operatedAt" />
-        <el-table-column label="IP 地址" width="130" prop="ip" />
-        <el-table-column label="备注" min-width="160" prop="remark" />
-        <el-table-column label="操作" width="100" fixed="right">
-          <template #default>
-            <el-button link type="primary" @click="ElMessage.info('操作详情 Mock')">详情</el-button>
-          </template>
+        <el-table-column label="操作人员" prop="operName" width="120" />
+        <el-table-column label="请求" width="90" align="center" prop="requestMethod" />
+        <el-table-column label="操作地址" prop="operIp" width="130" />
+        <el-table-column label="状态" width="90" align="center">
+          <template #default="{ row }"><el-tag size="small" :type="row.status === 0 ? 'success' : 'danger'">{{ row.status === 0 ? '正常' : '失败' }}</el-tag></template>
         </el-table-column>
+        <el-table-column label="操作时间" prop="operTime" width="170" />
+        <el-table-column label="耗时" width="100" align="right"><template #default="{ row }">{{ row.costTime }} ms</template></el-table-column>
+        <el-table-column label="操作" width="80" fixed="right" align="right">
+          <template #default="{ row }"><el-button v-hasPermi="['monitor:operlog:query']" link type="primary" @click="detailRef?.openDialog(row as OperLogVO)">详情</el-button></template>
+        </el-table-column>
+        <template #empty><el-empty description="暂无操作日志" /></template>
       </el-table>
-      <PlatformEmptyState v-if="!filteredLogs.length" />
+      <pagination v-show="total > 0" v-model:page="query.pageNum" v-model:limit="query.pageSize" :total="total" @pagination="getList" />
     </section>
-
-    <section class="mobile-card-list">
-      <article v-for="item in filteredLogs" :key="item.id" class="support-card">
-        <div class="support-head">
-          <div><strong>{{ item.type }}</strong><span>{{ item.operator }} · {{ item.operatedAt }}</span></div>
-          <el-button link type="primary" @click="ElMessage.info('操作详情 Mock')">详情</el-button>
-        </div>
-        <p>{{ item.target }}：{{ item.before }} → {{ item.after }}</p>
-      </article>
-    </section>
+    <OperInfoDialog ref="detailRef" />
   </div>
 </template>
 
 <script setup name="XiyePlatformOperlog" lang="ts">
-import { ElMessage } from 'element-plus';
-import PlatformEmptyState from '../components/PlatformEmptyState.vue';
+import { list } from '@/api/monitor/operlog';
+import type { OperLogQuery, OperLogVO } from '@/api/monitor/operlog/types';
+import OperInfoDialog from '@/views/monitor/operlog/operInfoDialog.vue';
+import { useDateRangeQuery } from '@/hooks/form/useDateRangeQuery';
+import { useDict } from '@/utils/dict';
 import PlatformPageHeader from '../components/PlatformPageHeader.vue';
-import { operLogs } from '../mock';
 
-const query = reactive({ operator: '', type: '', dateRange: [] as string[] });
-const types = [...new Set(operLogs.map((item) => item.type))];
-const filteredLogs = computed(() =>
-  operLogs.filter((item) => {
-    const date = item.operatedAt.slice(0, 10);
-    return (!query.operator || item.operator.includes(query.operator)) && (!query.type || item.type === query.type) && (!query.dateRange.length || (date >= query.dateRange[0] && date <= query.dateRange[1]));
-  })
-);
+const { sys_oper_type } = toRefs<any>(useDict('sys_oper_type'));
+const { applyDateRange } = useDateRangeQuery();
+const loading = ref(false);
+const loadError = ref('');
+const total = ref(0);
+const rows = ref<OperLogVO[]>([]);
+const detailRef = ref<InstanceType<typeof OperInfoDialog>>();
+const query = reactive<OperLogQuery>({
+  pageNum: 1,
+  pageSize: 10,
+  operIp: '',
+  title: '',
+  operName: '',
+  userId: '',
+  deptId: '',
+  clientKey: '',
+  deviceType: '',
+  browser: '',
+  os: '',
+  businessType: '',
+  status: '',
+  orderByColumn: 'operTime',
+  isAsc: 'descending'
+});
+
+async function getList() {
+  loading.value = true;
+  loadError.value = '';
+  try {
+    const res = await list(applyDateRange(query));
+    rows.value = res.data?.rows || [];
+    total.value = res.data?.total || 0;
+  } catch (error) {
+    rows.value = [];
+    loadError.value = error instanceof Error ? error.message : '操作日志加载失败';
+  } finally {
+    loading.value = false;
+  }
+}
+
+function handleQuery() {
+  query.pageNum = 1;
+  void getList();
+}
+
+function resetQuery() {
+  Object.assign(query, { pageNum: 1, operIp: '', title: '', operName: '', businessType: '', status: '' });
+  void getList();
+}
+
+onMounted(getList);
 </script>
 
 <style scoped lang="scss">
 @use '../shared-page.scss';
-
-.refined-filter {
-  grid-template-columns: minmax(240px, 1fr) 220px 300px;
-}
-
-.support-card {
-  display: grid;
-  gap: 12px;
-  padding: 18px;
-  background: #fff;
-  border: 1px solid #e4e7ec;
-  border-radius: 24px;
-  box-shadow: 0 14px 34px rgb(15 23 42 / 7%);
-
-  p {
-    margin: 0;
-    color: #667085;
-  }
-}
-
-.support-head {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-
-  strong,
-  span {
-    display: block;
-  }
-
-  span {
-    margin-top: 5px;
-    color: #667085;
-  }
-}
-
-@media (max-width: 980px) {
-  .refined-filter {
-    grid-template-columns: 1fr;
-  }
-}
 </style>

@@ -1,9 +1,9 @@
 <template>
   <div class="platform-page">
-    <PlatformPageHeader eyebrow="Store Ops" title="商户门店运营状态" description="跨商户查看真实门店档案，支持编辑基础信息和启用停用。" />
+    <PlatformPageHeader v-if="!embedded" title="门店查询" description="跨商户查看真实门店档案，支持编辑基础信息和启用停用。" />
 
     <section class="filter-card refined-filter">
-      <el-input v-model="query.merchantName" clearable placeholder="商户名称" @keyup.enter="handleQuery">
+      <el-input v-if="!embedded" v-model="query.merchantName" clearable placeholder="商户名称" @keyup.enter="handleQuery">
         <template #prefix><el-icon><Search /></el-icon></template>
       </el-input>
       <el-input v-model="query.storeName" clearable placeholder="门店名称" @keyup.enter="handleQuery" />
@@ -36,10 +36,10 @@
           <template #default="{ row }"><PlatformStatusTag :status="statusLabel(row.status)" /></template>
         </el-table-column>
         <el-table-column label="创建时间" width="180" prop="createTime" />
-        <el-table-column label="操作" width="180" fixed="right">
+        <el-table-column label="操作" width="180">
           <template #default="{ row }">
-            <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
-            <el-button link :type="row.status === 'normal' ? 'warning' : 'success'" @click="changeStatus(row)">
+            <el-button link type="primary" @click="openEdit(row as PlatformStoreVO)">编辑</el-button>
+            <el-button link :type="row.status === 'normal' ? 'warning' : 'success'" @click="changeStatus(row as PlatformStoreVO)">
               {{ row.status === 'normal' ? '停用' : '启用' }}
             </el-button>
           </template>
@@ -104,13 +104,14 @@ import type { PlatformStoreForm, PlatformStoreQuery, PlatformStoreVO } from '@/a
 import PlatformPageHeader from '../components/PlatformPageHeader.vue';
 import PlatformStatusTag from '../components/PlatformStatusTag.vue';
 
+const props = withDefaults(defineProps<{ embedded?: boolean; merchantName?: string }>(), { embedded: false, merchantName: '' });
 const loading = ref(false);
 const saving = ref(false);
 const total = ref(0);
 const rows = ref<PlatformStoreVO[]>([]);
 const drawerVisible = ref(false);
 const selected = ref<PlatformStoreVO>();
-const query = reactive<PlatformStoreQuery>({ pageNum: 1, pageSize: 10, merchantName: '', storeName: '', contactPhone: '', status: '' });
+const query = reactive<PlatformStoreQuery>({ pageNum: 1, pageSize: 10, merchantName: props.merchantName, storeName: '', contactPhone: '', status: '' });
 const form = reactive<PlatformStoreForm>({ storeName: '', contactName: '', contactPhone: '', address: '', status: 'normal', remark: '' });
 
 const getList = async () => {
@@ -128,7 +129,7 @@ const handleQuery = () => {
   getList();
 };
 const resetQuery = () => {
-  query.merchantName = '';
+  query.merchantName = props.merchantName;
   query.storeName = '';
   query.contactPhone = '';
   query.status = '';
@@ -167,6 +168,10 @@ const changeStatus = async (row: PlatformStoreVO) => {
   getList();
 };
 
+watch(() => props.merchantName, value => {
+  query.merchantName = value;
+  handleQuery();
+});
 onMounted(getList);
 </script>
 
@@ -183,8 +188,8 @@ onMounted(getList);
   padding: 18px;
   background: #fff;
   border: 1px solid #e4e7ec;
-  border-radius: 24px;
-  box-shadow: 0 14px 34px rgb(15 23 42 / 7%);
+  border-radius: 8px;
+  box-shadow: none;
 
   p {
     margin: 0;

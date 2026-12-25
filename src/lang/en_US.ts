@@ -13,6 +13,19 @@ export default {
     code: 'Verification Code',
     rememberPassword: 'Remember me',
     switchRegisterPage: 'Sign up now',
+    adminTitle: 'Admin Sign In',
+    adminSubtitle: 'Sign in with a platform administrator account',
+    platformBrandTitle: 'Platform Console',
+    accountLabel: 'Account',
+    accountPlaceholder: 'Enter account',
+    passwordLabel: 'Password',
+    passwordPlaceholder: 'Enter password',
+    codeLabel: 'Verification Code',
+    codePlaceholder: 'Enter verification code',
+    rememberAccount: 'Remember account',
+    merchantLogin: 'Merchant Login',
+    submit: 'Sign In',
+    submitting: 'Signing in...',
     rule: {
       username: {
         required: 'Please enter your account'

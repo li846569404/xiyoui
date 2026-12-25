@@ -3,7 +3,7 @@
     <div class="check-mark">✓</div>
     <span class="eyebrow">入库成功</span>
     <h2>已写入商品库存</h2>
-    <p>AI 识别明细已转为正式商品、SKU、入库单和库存流水。下一步可以去库存页查看，或继续打印标签。</p>
+    <p>AI 识别明细已转为正式商品、SKU、入库单和库存流水。入库单号与库存变动结果如下。</p>
     <div v-if="result" class="result-grid">
       <div>
         <span>入库单号</span>
@@ -32,10 +32,8 @@
     </div>
     <InboundSummary :summary="summary" />
     <div class="success-actions">
-      <el-button size="large" round icon="Document" @click="$emit('viewOrder')">查看入库单</el-button>
-      <el-button size="large" round icon="Goods" @click="$emit('viewStock')">查看商品库存</el-button>
-      <el-button size="large" round icon="Refresh" @click="$emit('restart')">继续 AI 入库</el-button>
-      <el-button class="primary-action" type="primary" size="large" icon="Printer" round @click="$emit('print')">去打印标签</el-button>
+      <el-button size="large" icon="Goods" @click="$emit('viewStock')">查看商品库存</el-button>
+      <el-button type="primary" size="large" icon="Refresh" @click="$emit('restart')">继续 AI 入库</el-button>
     </div>
   </section>
 </template>
@@ -52,8 +50,6 @@ defineProps<{
 
 defineEmits<{
   restart: [];
-  print: [];
-  viewOrder: [];
   viewStock: [];
 }>();
 </script>
@@ -65,9 +61,9 @@ defineEmits<{
   gap: 16px;
   padding: 40px 28px;
   border: 1px solid rgba(226, 232, 240, 0.88);
-  border-radius: 30px;
+  border-radius: 8px;
   background: rgba(255, 255, 255, 0.96);
-  box-shadow: 0 18px 48px rgba(15, 23, 42, 0.055);
+  box-shadow: none;
   text-align: center;
 
   h2,
@@ -110,7 +106,7 @@ defineEmits<{
   div {
     padding: 14px;
     border: 1px solid #e2e8f0;
-    border-radius: 18px;
+    border-radius: 8px;
     background: #f8fafc;
     text-align: left;
   }
@@ -141,14 +137,14 @@ defineEmits<{
 
 .primary-action {
   border: 0;
-  background: linear-gradient(135deg, #2563eb, #0ea5e9);
-  box-shadow: 0 14px 26px rgba(37, 99, 235, 0.2);
+  background: var(--ootd-accent);
+  box-shadow: none;
 }
 
 @media (max-width: 680px) {
   .success-card {
     padding: 24px 18px;
-    border-radius: 24px;
+    border-radius: 8px;
   }
 
   .success-actions,

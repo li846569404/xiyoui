@@ -61,12 +61,13 @@ export const usePermissionStore = defineStore('permission', () => {
     const data = Array.isArray(res.data) ? res.data : [];
     platformRouteMarker.value = hasRouteMarker(data, 'platform');
     merchantRouteMarker.value = hasRouteMarker(data, 'merchant');
-    const sdata = structuredClone(data);
-    const rdata = structuredClone(data);
-    const defaultData = structuredClone(data);
+    const routeData = isPlatformPortalUser() || isMerchantPortalUser() ? [] : data;
+    const sdata = structuredClone(routeData);
+    const rdata = structuredClone(routeData);
+    const defaultData = structuredClone(routeData);
     const sidebarRoutes = filterAsyncRouter(sdata);
     const rewriteRoutes = filterAsyncRouter(rdata, undefined, true);
-    const defaultRoutes = filterAsyncRouter(defaultData);
+    const dynamicDefaultRoutes = filterAsyncRouter(defaultData);
     const asyncRoutes = filterDynamicRoutes(dynamicRoutes);
     const visibleStaticRoutes = getVisibleConstantRoutes();
     const sidebarStaticRoutes = getSidebarStaticRoutes();
@@ -76,8 +77,8 @@ export const usePermissionStore = defineStore('permission', () => {
     });
     setRoutes(rewriteRoutes);
     setSidebarRouters(sidebarStaticRoutes.concat(sidebarRoutes));
-    setDefaultRoutes(sidebarRoutes);
-    setTopbarRoutes(topbarStaticRoutes.concat(defaultRoutes));
+    defaultRoutes.value = sidebarStaticRoutes.concat(sidebarRoutes);
+    setTopbarRoutes(topbarStaticRoutes.concat(dynamicDefaultRoutes));
     // 路由name重复检查
     duplicateRouteChecker(asyncRoutes, sidebarRoutes);
     return rewriteRoutes;
@@ -202,8 +203,8 @@ const hasRouteMarker = (routes: RouteRecordRaw[], side: 'platform' | 'merchant')
   return routes.some((route) => {
     const text = routeText(route);
     const matched = side === 'platform'
-      ? /xiye-platform|xiyo-platform|西野序平台|平台商户/.test(text)
-      : /(^|\/)(xiye|xiyo-merchant)|西野序商户端|商户端权限/.test(text);
+      ? /xiye-platform|xiyo-platform|(?:OOTD|西野序)平台|平台商户/.test(text)
+      : /(^|\/)(xiye|xiyo-merchant)|(?:OOTD|西野序)商户端|商户端权限/.test(text);
     return matched || (route.children?.length ? hasRouteMarker(route.children, side) : false);
   });
 };
@@ -243,8 +244,8 @@ const hasSingleRouteMarker = (route: RouteRecordRaw, side: 'platform' | 'merchan
   const metaTitle = typeof route.meta?.title === 'string' ? route.meta.title : '';
   const text = `${route.path || ''} ${String(route.name || '')} ${metaTitle}`;
   return side === 'platform'
-    ? /xiye-platform|xiyo-platform|西野序平台|平台商户/.test(text)
-    : /(^|\/)(xiye|xiyo-merchant)|西野序商户端|商户端权限/.test(text);
+    ? /xiye-platform|xiyo-platform|(?:OOTD|西野序)平台|平台商户/.test(text)
+    : /(^|\/)(xiye|xiyo-merchant)|(?:OOTD|西野序)商户端|商户端权限/.test(text);
 };
 
 const cloneAndNormalizeRoute = (route: RouteRecordRaw, parentPath = ''): RouteRecordRaw | null => {

@@ -20,7 +20,7 @@ export const useMerchantContextStore = defineStore('merchantContext', () => {
     if (!target?.tenantId || !target?.userId) {
       return '';
     }
-    return `xiyo-current-store-id:${target.tenantId}:${target.userId}`;
+    return `ootd-current-store-id:${target.tenantId}:${target.userId}`;
   };
   const currentStoreName = computed(() => {
     if (allStore.value) {

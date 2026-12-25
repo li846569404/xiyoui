@@ -24,31 +24,32 @@ withDefaults(defineProps<{
 <style scoped lang="scss">
 .metric-card {
   display: grid;
-  gap: 10px;
-  min-height: 138px;
-  padding: 20px;
-  overflow: hidden;
-  background:
-    linear-gradient(145deg, #fff 0%, #f7fbff 100%);
-  border: 1px solid rgb(226 232 240 / 86%);
-  border-radius: 26px;
-  box-shadow: 0 16px 38px rgb(15 23 42 / 7%);
-
-  span {
-    color: #667085;
-    font-weight: 600;
-  }
+  grid-template-columns: 1fr auto;
+  gap: 3px 8px;
+  align-items: center;
+  min-height: 72px;
+  padding: 10px 12px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
 
   strong {
-    color: #101828;
-    font-size: 28px;
-    line-height: 1.1;
+    grid-row: 1 / 3;
+    grid-column: 2;
+    color: #24292f;
+    font-size: 22px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+  }
+
+  p,
+  span {
+    color: #69707a;
+    font-size: 12px;
   }
 
   p {
     margin: 0;
-    color: #667085;
-    font-size: 13px;
   }
 }
 
@@ -59,53 +60,20 @@ withDefaults(defineProps<{
   gap: 8px;
 
   small {
-    padding: 4px 8px;
-    color: #175cd3;
+    color: #475467;
     font-size: 12px;
-    background: #eff8ff;
-    border-radius: 999px;
   }
 }
 
-.green {
-  background: linear-gradient(145deg, #fff 0%, #f4fdf8 100%);
-
-  .metric-top small {
-    color: #027a48;
-    background: #ecfdf3;
-  }
-}
-
-.orange {
-  background: linear-gradient(145deg, #fff 0%, #fff8ed 100%);
-
-  .metric-top small {
-    color: #b54708;
-    background: #fff6e8;
-  }
-}
-
-.purple {
-  background: linear-gradient(145deg, #fff 0%, #f8f5ff 100%);
-
-  .metric-top small {
-    color: #6941c6;
-    background: #f4ebff;
-  }
-}
-
-.rose {
-  background: linear-gradient(145deg, #fff 0%, #fff5f6 100%);
-
-  .metric-top small {
-    color: #c01048;
-    background: #fff1f3;
-  }
-}
+.green strong { color: #087443; }
+.orange strong { color: #b54708; }
+.purple strong { color: #6941c6; }
+.rose strong { color: #c4320a; }
+.blue strong { color: #175cd3; }
 
 @media (max-width: 640px) {
   .metric-card {
-    min-height: auto;
+    min-height: 64px;
   }
 }
 </style>

@@ -4,7 +4,7 @@
       <div>
         <span class="eyebrow">步骤 3 / 3</span>
         <h2>AI 识别结果待确认</h2>
-        <p>低置信度字段已高亮，人工确认后才会模拟入库。</p>
+        <p>低置信度字段已高亮，人工确认后才会正式入库。</p>
       </div>
       <div class="head-actions">
         <el-button round icon="Back" @click="$emit('back')">重新上传</el-button>
@@ -71,7 +71,7 @@
             <el-tag :type="row.confidence < LOW_CONFIDENCE_LIMIT ? 'warning' : 'success'" effect="light">{{ Math.round(row.confidence * 100) }}%</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="90" fixed="right">
+        <el-table-column label="操作" width="90">
           <template #default="{ row }">
             <el-button link type="primary" icon="Edit" @click="handleEdit(row)">修改</el-button>
             <el-button link type="danger" icon="Delete" @click="$emit('remove', row.id)">删除</el-button>
@@ -155,7 +155,7 @@ const handleEdit = (row: unknown) => {
 .product-card {
   border: 1px solid rgba(226, 232, 240, 0.88);
   background: rgba(255, 255, 255, 0.96);
-  box-shadow: 0 18px 48px rgba(15, 23, 42, 0.055);
+  box-shadow: none;
 }
 
 .confirm-head {
@@ -163,7 +163,7 @@ const handleEdit = (row: unknown) => {
   justify-content: space-between;
   gap: 18px;
   padding: 24px;
-  border-radius: 28px;
+  border-radius: 8px;
 
   h2,
   p {
@@ -191,12 +191,12 @@ const handleEdit = (row: unknown) => {
 
 .primary-action {
   border: 0;
-  background: linear-gradient(135deg, #2563eb, #0ea5e9);
+  background: var(--ootd-accent);
 }
 
 .desktop-table {
   overflow: hidden;
-  border-radius: 26px;
+  border-radius: 8px;
 }
 
 .result-table {
@@ -230,7 +230,7 @@ const handleEdit = (row: unknown) => {
   display: grid;
   gap: 14px;
   padding: 18px;
-  border-radius: 24px;
+  border-radius: 8px;
 }
 
 .product-card-head {
@@ -260,7 +260,7 @@ const handleEdit = (row: unknown) => {
 
   div {
     padding: 12px;
-    border-radius: 16px;
+    border-radius: 8px;
     background: #f8fafc;
   }
 

@@ -80,8 +80,8 @@
                 <el-input
                   v-model="row.configValue"
                   placeholder="请输入参数键值"
-                  @blur="handleInlineSave(row)"
-                  @keyup.enter="handleInlineSave(row)"
+                  @blur="handleInlineSave(row as ConfigVO)"
+                  @keyup.enter="handleInlineSave(row as ConfigVO)"
                 />
               </template>
             </el-table-column>

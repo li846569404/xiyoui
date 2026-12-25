@@ -91,19 +91,15 @@ const beforeUpload = (file: File) => {
 const uploadImage = async (options: UploadRequestOptions) => {
   const formData = new FormData();
   formData.append('file', options.file);
-  try {
-    const res = await uploadMerchantOss(formData);
-    const data = res.data;
-    uploadedImages.value.push({
-      uid: options.file.uid,
-      name: data.fileName,
-      url: data.url,
-      ossId: data.ossId
-    });
-    options.onSuccess?.(data);
-  } catch (error) {
-    options.onError?.(error as Error);
-  }
+  const res = await uploadMerchantOss(formData);
+  const data = res.data;
+  uploadedImages.value.push({
+    uid: options.file.uid,
+    name: data.fileName,
+    url: data.url,
+    ossId: data.ossId
+  });
+  return data;
 };
 
 const removeImage = (file: UploadUserFile) => {
@@ -144,9 +140,9 @@ onMounted(() => {
 .flow-card {
   padding: 26px;
   border: 1px solid rgba(226, 232, 240, 0.88);
-  border-radius: 30px;
+  border-radius: 8px;
   background: rgba(255, 255, 255, 0.96);
-  box-shadow: 0 18px 48px rgba(15, 23, 42, 0.055);
+  box-shadow: none;
 }
 
 .flow-head {
@@ -180,7 +176,7 @@ onMounted(() => {
 
 .upload-box :deep(.el-upload-dragger) {
   padding: 46px 18px;
-  border-radius: 24px;
+  border-radius: 8px;
   background: #f8fafc;
 }
 
@@ -196,7 +192,7 @@ onMounted(() => {
   gap: 18px;
   margin-top: 18px;
   padding: 18px;
-  border-radius: 22px;
+  border-radius: 8px;
   background: #f8fafc;
 
   strong,
@@ -216,7 +212,7 @@ onMounted(() => {
   gap: 18px;
   margin-bottom: 18px;
   padding: 16px 18px;
-  border-radius: 22px;
+  border-radius: 8px;
   background: #f8fafc;
 
   strong,
@@ -239,14 +235,14 @@ onMounted(() => {
 
 .primary-action {
   border: 0;
-  background: linear-gradient(135deg, #2563eb, #0ea5e9);
-  box-shadow: 0 14px 26px rgba(37, 99, 235, 0.2);
+  background: var(--ootd-accent);
+  box-shadow: none;
 }
 
 @media (max-width: 680px) {
   .flow-card {
     padding: 18px;
-    border-radius: 24px;
+    border-radius: 8px;
   }
 
   .flow-head,

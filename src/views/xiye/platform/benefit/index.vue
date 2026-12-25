@@ -1,9 +1,9 @@
 <template>
   <div class="platform-page">
-    <PlatformPageHeader eyebrow="Benefit Center" title="商户权益与套餐能力" description="查看并调整真实商户套餐、额度和功能权益。" />
+    <PlatformPageHeader v-if="!embedded" title="套餐权益" description="查看并调整真实商户套餐、额度和功能权益。" />
 
     <section class="filter-card refined-filter">
-      <el-input v-model="query.merchantName" clearable placeholder="商户名称" @keyup.enter="handleQuery">
+      <el-input v-if="!embedded" v-model="query.merchantName" clearable placeholder="商户名称" @keyup.enter="handleQuery">
         <template #prefix><el-icon><Search /></el-icon></template>
       </el-input>
       <el-input v-model="query.packageCode" clearable placeholder="套餐编码" @keyup.enter="handleQuery" />
@@ -22,32 +22,21 @@
       <el-button @click="resetQuery">重置</el-button>
     </section>
 
-    <section v-loading="loading" class="benefit-grid">
-      <article v-for="item in rows" :key="item.tenantId" class="merchant-benefit-card">
-        <div class="card-head">
-          <div>
-            <strong>{{ item.merchantName }}</strong>
-            <span>{{ item.packageName || '未配置套餐' }} · {{ item.expireTime || '-' }} 到期</span>
-          </div>
-          <PlatformStatusTag :status="statusLabel(item.status)" />
-        </div>
-        <div class="quota-grid">
-          <span>门店 {{ item.usedStoreCount }} / {{ formatLimit(item.storeLimit) }}</span>
-          <span>员工 {{ item.usedStaffCount }} / {{ formatLimit(item.staffLimit) }}</span>
-          <span :class="{ warning: item.aiRemainQuota < 100 }">AI {{ item.aiRemainQuota }} / {{ item.aiTotalQuota }}</span>
-        </div>
-        <div class="feature-list">
-          <span v-for="feature in enabledFeatures(item.featureConfig).slice(0, 5)" :key="feature">{{ feature }}</span>
-        </div>
-        <div class="actions">
-          <el-button type="primary" @click="openEdit(item)">调整权益</el-button>
-          <el-button @click="router.push(`/xiye-platform/merchant/detail/${item.tenantId}`)">查看商户</el-button>
-        </div>
-      </article>
-      <PlatformEmptyState v-if="!loading && !rows.length" title="暂无权益数据" description="新增商户后会初始化 xiyo_tenant_entitlement。" />
+    <section class="table-card">
+      <el-table v-loading="loading" :data="rows" class="clean-table" row-key="tenantId">
+        <el-table-column label="商户" min-width="200" :fixed="primaryFixed"><template #default="{ row }"><div class="entity-cell"><strong>{{ row.merchantName }}</strong><span>{{ row.tenantId }}</span></div></template></el-table-column>
+        <el-table-column label="套餐" min-width="130"><template #default="{ row }">{{ row.packageName || '未配置套餐' }}</template></el-table-column>
+        <el-table-column label="到期时间" prop="expireTime" min-width="160" />
+        <el-table-column label="门店" width="100" align="right"><template #default="{ row }">{{ row.usedStoreCount }} / {{ formatLimit(row.storeLimit) }}</template></el-table-column>
+        <el-table-column label="员工" width="100" align="right"><template #default="{ row }">{{ row.usedStaffCount }} / {{ formatLimit(row.staffLimit) }}</template></el-table-column>
+        <el-table-column label="AI 额度" width="120" align="right"><template #default="{ row }"><span :class="{ warning: row.aiRemainQuota < 100 }">{{ row.aiRemainQuota }} / {{ row.aiTotalQuota }}</span></template></el-table-column>
+        <el-table-column label="功能权益" min-width="220" show-overflow-tooltip><template #default="{ row }">{{ enabledFeatures(row.featureConfig).join('、') || '未配置' }}</template></el-table-column>
+        <el-table-column label="状态" width="100" align="center"><template #default="{ row }"><PlatformStatusTag :status="statusLabel(row.status)" /></template></el-table-column>
+        <el-table-column label="操作" width="150" :fixed="actionFixed" align="right"><template #default="{ row }"><div class="actions"><el-button link type="primary" @click="openEdit(row as PlatformEntitlementVO)">调整权益</el-button><el-button link type="primary" @click="router.push(`/xiye-platform/merchant/detail/${row.tenantId}`)">查看商户</el-button></div></template></el-table-column>
+        <template #empty><PlatformEmptyState title="暂无权益数据" description="新增商户后，系统将自动初始化商户权益。" /></template>
+      </el-table>
+      <pagination v-show="total > 0" v-model:page="query.pageNum" v-model:limit="query.pageSize" :total="total" @pagination="getList" />
     </section>
-
-    <pagination v-show="total > 0" v-model:page="query.pageNum" v-model:limit="query.pageSize" :total="total" @pagination="getList" />
 
     <el-dialog v-model="dialogVisible" title="调整商户权益" width="920px" append-to-body class="benefit-dialog">
       <section v-if="current" class="compare-grid">
@@ -112,14 +101,18 @@ import PlatformPageHeader from '../components/PlatformPageHeader.vue';
 import PlatformStatusTag from '../components/PlatformStatusTag.vue';
 import { featureLabels } from '../utils';
 
+import { useResponsiveTable } from '../../composables/useResponsiveTable';
+
+const props = withDefaults(defineProps<{ embedded?: boolean; merchantName?: string }>(), { embedded: false, merchantName: '' });
 const router = useRouter();
+const { primaryFixed, actionFixed } = useResponsiveTable();
 const loading = ref(false);
 const saving = ref(false);
 const total = ref(0);
 const rows = ref<PlatformEntitlementVO[]>([]);
 const dialogVisible = ref(false);
 const current = ref<PlatformEntitlementVO>();
-const query = reactive<PlatformEntitlementQuery>({ pageNum: 1, pageSize: 10, merchantName: '', packageCode: '', status: '', expireStatus: '' });
+const query = reactive<PlatformEntitlementQuery>({ pageNum: 1, pageSize: 10, merchantName: props.merchantName, packageCode: '', status: '', expireStatus: '' });
 const features = reactive<Record<string, boolean>>({});
 const form = reactive<PlatformEntitlementForm>({
   packageCode: '',
@@ -150,7 +143,7 @@ const handleQuery = () => {
   getList();
 };
 const resetQuery = () => {
-  query.merchantName = '';
+  query.merchantName = props.merchantName;
   query.packageCode = '';
   query.status = '';
   query.expireStatus = '';
@@ -210,6 +203,10 @@ const submitEdit = async () => {
   }
 };
 
+watch(() => props.merchantName, value => {
+  query.merchantName = value;
+  handleQuery();
+});
 onMounted(getList);
 </script>
 
@@ -233,8 +230,8 @@ onMounted(getList);
   padding: 22px;
   background: #fff;
   border: 1px solid #e4e7ec;
-  border-radius: 30px;
-  box-shadow: 0 18px 44px rgb(15 23 42 / 7%);
+  border-radius: 8px;
+  box-shadow: none;
 }
 
 .card-head,
@@ -268,7 +265,7 @@ onMounted(getList);
   color: #344054;
   text-align: center;
   background: #f8fafc;
-  border-radius: 16px;
+  border-radius: 8px;
 
   &.warning {
     color: #b54708;
@@ -292,15 +289,30 @@ onMounted(getList);
 
 .compare-card {
   flex: 1;
+  padding: 12px;
+  border-radius: 6px;
+  box-shadow: none;
 
   &.after {
-    background: linear-gradient(145deg, #fff 0%, #f5fbff 100%);
+    background: #f7f8fa;
   }
 
   .changed {
     color: #1570ef;
     font-weight: 700;
   }
+}
+
+.warning {
+  color: #b54708;
+}
+
+.actions {
+  justify-content: flex-end;
+}
+
+.switch-card {
+  border-radius: 6px;
 }
 
 .edit-form {
@@ -319,10 +331,10 @@ onMounted(getList);
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 14px;
+  padding: 10px;
   background: #fff;
   border: 1px solid #edf2f7;
-  border-radius: 18px;
+  border-radius: 6px;
 }
 
 .wide-input {

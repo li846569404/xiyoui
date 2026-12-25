@@ -2,12 +2,11 @@
   <div class="cashier-page">
     <section class="cashier-hero">
       <div>
-        <p>西野序 · 衣令</p>
+        <p>OOTD</p>
         <h1>收银台</h1>
         <span>扫码或搜索商品，确认收款后生成真实销售订单并扣减库存。</span>
       </div>
       <div class="hero-actions">
-        <el-button size="large" @click="holdCurrent">挂单 / 取单</el-button>
         <el-button size="large" @click="router.push('/xiye/order')">销售订单</el-button>
       </div>
     </section>
@@ -94,7 +93,6 @@
           </el-select>
         </div>
         <div class="settle-actions">
-          <el-button size="large" :disabled="!cart.length" @click="holdCurrent">挂单</el-button>
           <el-button type="primary" size="large" :disabled="!cart.length || submitting" :loading="submitting" @click="openCheckout">完成收银</el-button>
         </div>
         <el-alert title="本系统只记录收款方式，不接真实支付。确认后会生成销售订单并扣减当前门店库存。" type="info" :closable="false" />
@@ -219,10 +217,6 @@ const clearCart = async () => {
   roundingAmount.value = 0;
 };
 
-const holdCurrent = () => {
-  ElMessage.info('挂单 / 取单真实接口暂未接入，当前先走销售结账闭环');
-};
-
 const openCheckout = () => {
   if (!cart.value.length) {
     ElMessage.warning('购物车为空，不能结算');
@@ -278,26 +272,28 @@ const confirmCheckout = async (payload: { paymentMethod: PaymentMethod; paidAmou
 <style scoped lang="scss">
 .cashier-page {
   min-height: calc(100vh - 84px);
-  padding: 24px;
-  background: #f6f8fb;
+  padding: 16px;
+  background: #f7f8fa;
 }
 
 .cashier-hero,
 .scan-card,
 .cart-card,
 .settle-card {
-  background: rgb(255 255 255 / 96%);
-  border: 1px solid #edf0f5;
-  border-radius: 28px;
-  box-shadow: 0 18px 45px rgb(16 24 40 / 7%);
+  background: #fff;
+  border: 1px solid #e8eaed;
+  border-radius: 6px;
+  box-shadow: none;
 }
 
 .cashier-hero {
   display: flex;
   justify-content: space-between;
-  gap: 18px;
-  padding: 28px;
-  margin-bottom: 18px;
+  gap: 16px;
+  padding: 0 2px 12px;
+  margin-bottom: 12px;
+  border: 0;
+  border-bottom: 1px solid #e8eaed;
 
   p,
   span {
@@ -306,9 +302,13 @@ const confirmCheckout = async (payload: { paymentMethod: PaymentMethod; paidAmou
   }
 
   h1 {
-    margin: 8px 0;
-    font-size: 30px;
-    color: #101828;
+    margin: 0;
+    font-size: 20px;
+    color: #1f2329;
+  }
+
+  p {
+    display: none;
   }
 }
 
@@ -321,8 +321,8 @@ const confirmCheckout = async (payload: { paymentMethod: PaymentMethod; paidAmou
 }
 
 .scan-card {
-  padding: 22px;
-  margin-bottom: 18px;
+  padding: 12px;
+  margin-bottom: 12px;
 }
 
 .scan-input {
@@ -344,19 +344,19 @@ const confirmCheckout = async (payload: { paymentMethod: PaymentMethod; paidAmou
     cursor: pointer;
     background: #f8fafc;
     border: 1px solid #edf2f7;
-    border-radius: 999px;
+    border-radius: 4px;
   }
 }
 
 .cashier-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 380px;
-  gap: 18px;
+  gap: 12px;
 }
 
 .cart-card,
 .settle-card {
-  padding: 22px;
+  padding: 12px 16px;
 }
 
 .section-head {
@@ -385,31 +385,32 @@ const confirmCheckout = async (payload: { paymentMethod: PaymentMethod; paidAmou
   grid-template-columns: 62px 1fr 260px 118px;
   gap: 14px;
   align-items: center;
-  padding: 14px;
-  border: 1px solid #edf0f5;
-  border-radius: 22px;
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 1px solid #edf0f2;
+  border-radius: 0;
 }
 
 .product-thumb {
   width: 62px;
   height: 62px;
-  border-radius: 20px;
-  background: linear-gradient(135deg, #eaf3ff, #f7fbff);
+  border-radius: 6px;
+  background: #f7f8fa;
 
   &.cyan {
-    background: linear-gradient(135deg, #dff7fb, #f8ffff);
+    background: #f7f8fa;
   }
 
   &.green {
-    background: linear-gradient(135deg, #e2f7ee, #fbfffd);
+    background: #f7f8fa;
   }
 
   &.rose {
-    background: linear-gradient(135deg, #ffe9ef, #fff9fb);
+    background: #f7f8fa;
   }
 
   &.amber {
-    background: linear-gradient(135deg, #fff1d8, #fffaf0);
+    background: #f7f8fa;
   }
 }
 
@@ -467,18 +468,18 @@ const confirmCheckout = async (payload: { paymentMethod: PaymentMethod; paidAmou
 .pay-box {
   display: grid;
   gap: 6px;
-  padding: 22px;
-  margin: 20px 0 10px;
-  background: linear-gradient(135deg, #f8fbff, #fff);
-  border: 1px solid #edf2f7;
-  border-radius: 24px;
+  padding: 12px;
+  margin: 12px 0;
+  background: #fff8f5;
+  border: 1px solid #f4a18d;
+  border-radius: 6px;
 
   span {
     color: #667085;
   }
 
   strong {
-    font-size: 34px;
+    font-size: 28px;
     color: #101828;
   }
 }
@@ -508,7 +509,7 @@ const confirmCheckout = async (payload: { paymentMethod: PaymentMethod; paidAmou
 
   .cashier-hero {
     flex-direction: column;
-    padding: 22px;
+    padding: 0 2px 12px;
   }
 
   .hero-actions,

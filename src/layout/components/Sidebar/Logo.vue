@@ -2,14 +2,17 @@
   <div class="sidebar-logo-container" :class="{ collapse: collapse }">
     <transition :enter-active-class="animateConfig.logoAnimate.enter" mode="out-in">
       <router-link v-if="collapse" key="collapse" class="sidebar-logo-link" to="/">
-        <span class="xiyo-logo-mark">{{ collapseMark }}</span>
+        <span class="ootd-logo-mark">{{ collapseMark }}</span>
       </router-link>
       <router-link v-else key="expand" class="sidebar-logo-link" to="/">
-        <span v-if="!isMerchantLayout" class="xiyo-logo-mark">{{ collapseMark }}</span>
-        <span class="xiyo-logo-copy">
-          <strong>{{ displayTitle }}</strong>
-          <small>{{ displaySubTitle }}</small>
-        </span>
+        <span v-if="isPlatformLayout" class="ootd-platform-brand"><strong>OOTD<sup>✳</sup></strong><small>管理端</small></span>
+        <template v-else>
+          <span v-if="!isMerchantLayout" class="ootd-logo-mark">{{ collapseMark }}</span>
+          <span class="ootd-logo-copy">
+            <strong>{{ displayTitle }}</strong>
+            <small>{{ displaySubTitle }}</small>
+          </span>
+        </template>
       </router-link>
     </transition>
   </div>
@@ -35,13 +38,14 @@ const route = useRoute();
 const sideTheme = computed(() => settingsStore.sideTheme);
 const isTopNav = computed(() => settingsStore.navType === NavTypeEnum.TOP);
 const isMerchantLayout = computed(() => route.path.startsWith('/xiye') && !route.path.startsWith('/xiye-platform'));
+const isPlatformLayout = computed(() => route.path.startsWith('/xiye-platform'));
 const isDarkSide = computed(() => !isTopNav.value && sideTheme.value === 'theme-dark');
 const logoSurface = computed(() => (isDarkSide.value ? 'rgba(255, 255, 255, 0.04)' : '#f8fafc'));
 const logoBorder = computed(() => (isDarkSide.value ? 'rgba(148, 163, 184, 0.12)' : '#e5e7eb'));
 const logoTextColor = computed(() => (isDarkSide.value ? '#f8fbff' : 'var(--app-text-title)'));
 const displayTitle = computed(() => {
   if (isMerchantLayout.value) {
-    return merchantContextStore.context?.merchantName || '西野序商户端';
+    return merchantContextStore.context?.merchantName || 'OOTD商户端';
   }
   return title;
 });
@@ -49,9 +53,9 @@ const displaySubTitle = computed(() => {
   if (isMerchantLayout.value) {
     return merchantContextStore.currentStoreName || '当前门店';
   }
-  return 'Xiyo Platform';
+  return 'OOTD Platform';
 });
-const collapseMark = computed(() => (isMerchantLayout.value ? '店' : '序'));
+const collapseMark = computed(() => (isMerchantLayout.value ? '店' : 'O'));
 </script>
 
 <style lang="scss" scoped>
@@ -87,7 +91,7 @@ const collapseMark = computed(() => (isMerchantLayout.value ? '店' : '序'));
     background: v-bind(logoSurface);
     border: 1px solid v-bind(logoBorder);
 
-    .xiyo-logo-mark {
+    .ootd-logo-mark {
       display: inline-grid;
       place-items: center;
       flex: 0 0 32px;
@@ -103,7 +107,36 @@ const collapseMark = computed(() => (isMerchantLayout.value ? '店' : '序'));
       box-shadow: 0 8px 18px rgba(21, 112, 239, 0.12);
     }
 
-    .xiyo-logo-copy {
+    .ootd-platform-brand {
+      min-width: 0;
+      display: flex;
+      flex: 1;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+
+      strong {
+        color: v-bind(logoTextColor);
+        font: 900 26px/1 Georgia, 'Times New Roman', serif;
+        letter-spacing: -1.5px;
+      }
+
+      sup {
+        margin-left: 3px;
+        color: #eb775f;
+        font: 16px/1 sans-serif;
+      }
+
+      small {
+        overflow: hidden;
+        color: #98a2b3;
+        font-size: 11px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+    }
+
+    .ootd-logo-copy {
       display: grid;
       flex: 1;
       min-width: 0;
@@ -137,7 +170,7 @@ const collapseMark = computed(() => (isMerchantLayout.value ? '店' : '序'));
       padding: 0;
     }
 
-    .xiyo-logo-copy {
+    .ootd-logo-copy {
       display: none;
     }
   }
@@ -148,7 +181,7 @@ const collapseMark = computed(() => (isMerchantLayout.value ? '店' : '序'));
       padding: 0 12px;
     }
 
-    .xiyo-logo-copy {
+    .ootd-logo-copy {
       strong {
         font-size: 16px;
       }

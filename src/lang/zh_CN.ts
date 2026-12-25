@@ -13,6 +13,19 @@ export default {
     code: '验证码',
     rememberPassword: '记住我',
     switchRegisterPage: '立即注册',
+    adminTitle: '管理员登录',
+    adminSubtitle: '使用平台管理员账号登录',
+    platformBrandTitle: '平台管理中心',
+    accountLabel: '账号',
+    accountPlaceholder: '请输入账号',
+    passwordLabel: '密码',
+    passwordPlaceholder: '请输入密码',
+    codeLabel: '验证码',
+    codePlaceholder: '请输入验证码',
+    rememberAccount: '记住账号',
+    merchantLogin: '商户端登录',
+    submit: '登录',
+    submitting: '登录中...',
     rule: {
       username: {
         required: '请输入您的账号'

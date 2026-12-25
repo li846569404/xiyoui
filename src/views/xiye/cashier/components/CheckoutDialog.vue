@@ -78,9 +78,9 @@ const confirm = () => {
   gap: 6px;
   padding: 22px;
   color: #667085;
-  background: linear-gradient(135deg, #f8fbff, #fff);
+  background: #f7f8fa;
   border: 1px solid #edf2f7;
-  border-radius: 22px;
+  border-radius: 8px;
 
   strong {
     font-size: 34px;
@@ -105,7 +105,7 @@ const confirm = () => {
   margin: -2px 0 18px;
   color: #667085;
   background: #f8fafc;
-  border-radius: 14px;
+  border-radius: 8px;
 
   strong {
     color: #101828;

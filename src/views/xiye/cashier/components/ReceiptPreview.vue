@@ -31,7 +31,7 @@
       <span>实收金额</span>
       <strong>{{ formatMoney(order.paidAmount) }}</strong>
     </div>
-    <div class="receipt-foot">谢谢惠顾 · Xiyo</div>
+    <div class="receipt-foot">谢谢惠顾 · OOTD</div>
   </div>
 </template>
 
@@ -52,8 +52,8 @@ defineProps<{
   color: #1f2937;
   background: #fff;
   border: 1px solid #edf0f5;
-  border-radius: 24px;
-  box-shadow: 0 18px 50px rgb(31 41 55 / 9%);
+  border-radius: 8px;
+  box-shadow: none;
 }
 
 .receipt-head {

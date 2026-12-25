@@ -145,7 +145,7 @@ const generateSkus = () => {
   const existingMap = new Map(skuRows.value.map((item) => [`${item.colorName}##${item.sizeName}`, item] as const));
   skuRows.value = colors.flatMap((color) =>
     sizes.map((size) => {
-      const key = `${color}##${size}`;
+      const key = `${color}##${size}` as const;
       const existing = existingMap.get(key);
       if (existing) {
         return existing;
@@ -220,14 +220,14 @@ onMounted(() => {
 .result-panel {
   border: 1px solid rgba(226, 232, 240, 0.88);
   background: rgba(255, 255, 255, 0.96);
-  box-shadow: 0 18px 48px rgba(15, 23, 42, 0.055);
+  box-shadow: none;
 }
 
 .sku-card {
   display: grid;
   gap: 18px;
   padding: 24px;
-  border-radius: 30px;
+  border-radius: 8px;
 }
 
 .page-head,
@@ -266,7 +266,7 @@ onMounted(() => {
   display: grid;
   gap: 16px;
   padding: 18px;
-  border-radius: 24px;
+  border-radius: 8px;
 }
 
 .batch-grid {
@@ -289,7 +289,7 @@ onMounted(() => {
     gap: 12px;
     align-items: center;
     padding: 14px;
-    border-radius: 18px;
+    border-radius: 8px;
     background: #f8fafc;
   }
 }
@@ -327,7 +327,7 @@ onMounted(() => {
 
 .primary-action {
   border: 0;
-  background: linear-gradient(135deg, #2563eb, #0ea5e9);
+  background: var(--ootd-accent);
 }
 
 @media (max-width: 1080px) {
@@ -345,7 +345,7 @@ onMounted(() => {
 @media (max-width: 680px) {
   .sku-card {
     padding: 18px;
-    border-radius: 24px;
+    border-radius: 8px;
   }
 
   .page-head,

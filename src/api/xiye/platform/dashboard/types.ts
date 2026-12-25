@@ -1,5 +1,10 @@
 export interface PlatformDashboardMetrics {
   merchantTotal: number;
+  poseTotal: number;
+  outfitTotal: number;
+  pendingReviewCount: number;
+  pendingMaterialReviewCount: number;
+  pendingCityReviewCount: number;
   paidMerchantCount: number;
   trialMerchantCount: number;
   expiringMerchantCount: number;
@@ -30,6 +35,17 @@ export interface PlatformDashboardMerchant {
   expireTime?: string;
 }
 
+export interface PlatformDashboardTask {
+  taskId: string | number;
+  taskNo: string;
+  tenantId?: string;
+  merchantName?: string;
+  status: string;
+  imageCount?: number;
+  quotaCost?: number;
+  createTime?: string;
+}
+
 export interface PlatformDashboardOfflineAlert {
   tenantId?: string;
   merchantName?: string;
@@ -55,6 +71,7 @@ export interface PlatformDashboardSummary {
   packageDistribution: PlatformDashboardTrendPoint[];
   expiringMerchants: PlatformDashboardMerchant[];
   aiUsageRank: PlatformDashboardMerchant[];
+  recentAiTasks: PlatformDashboardTask[];
   offlineHelperAlerts: PlatformDashboardOfflineAlert[];
   sources: PlatformDashboardSources;
 }

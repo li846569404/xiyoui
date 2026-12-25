@@ -1,8 +1,8 @@
 {
   "$schema": "https://json.schemastore.org/package",
-  "name": "ruoyi-vue-plus",
+  "name": "ootd-ui",
   "version": "5.5.3-2.5.3",
-  "description": "RuoYi-Vue-Plus后台管理系统",
+  "description": "OOTD 商家与平台管理端",
   "license": "MIT",
   "author": "LionLi",
   "repository": {

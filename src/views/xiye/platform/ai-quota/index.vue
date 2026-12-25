@@ -1,6 +1,6 @@
 <template>
   <div class="platform-page ai-quota-page">
-    <PlatformPageHeader eyebrow="AI Quota" title="商户 AI 使用账户" description="查看所有商户真实 AI 额度余额、消耗进度和低额风险。">
+    <PlatformPageHeader title="AI 额度" description="查看所有商户真实 AI 额度余额、消耗进度和低额风险。">
       <template #actions>
         <el-button @click="getList">刷新</el-button>
       </template>
@@ -20,30 +20,20 @@
       <el-button @click="resetQuery">重置</el-button>
     </section>
 
-    <section v-loading="loading" class="quota-grid">
-      <article v-for="item in rows" :key="item.tenantId" class="quota-card" :class="quotaState(item).className">
-        <div class="quota-head">
-          <div>
-            <strong>{{ item.merchantName }}</strong>
-            <span>{{ item.packageName || '未配置套餐' }} · 今日使用 {{ item.todayUsedQuota || 0 }} · 本月 {{ item.monthUsedQuota || 0 }}</span>
-          </div>
-          <PlatformStatusTag :status="quotaState(item).label" />
-        </div>
-        <div class="quota-number">
-          <strong>{{ item.aiRemainQuota }}</strong>
-          <span>/ {{ item.aiTotalQuota }} 次</span>
-        </div>
-        <el-progress :percentage="usedPercent(item)" :stroke-width="12" :color="quotaState(item).color" />
-        <div class="quota-actions">
-          <el-button @click="openDialog(item, 'grant')">赠送额度</el-button>
-          <el-button @click="openDialog(item, 'deduct')">扣减额度</el-button>
-          <el-button type="primary" plain @click="router.push(`/xiye-platform/ai-quota/record/${item.tenantId}`)">查看记录</el-button>
-        </div>
-      </article>
-      <PlatformEmptyState v-if="!loading && !rows.length" title="暂无 AI 额度账户" description="新增商户后会初始化权益和 AI 额度。" />
+    <section class="table-card">
+      <el-table v-loading="loading" :data="rows" class="clean-table" row-key="tenantId">
+        <el-table-column label="商户" min-width="210" :fixed="primaryFixed"><template #default="{ row }"><div class="entity-cell"><strong>{{ row.merchantName }}</strong><span>{{ row.packageName || '未配置套餐' }}</span></div></template></el-table-column>
+        <el-table-column label="剩余 / 总额度" width="160" align="right"><template #default="{ row }"><strong>{{ row.aiRemainQuota }}</strong> / {{ row.aiTotalQuota }}</template></el-table-column>
+        <el-table-column label="已使用" prop="aiUsedQuota" width="110" align="right" />
+        <el-table-column label="使用进度" min-width="180"><template #default="{ row }"><el-progress :percentage="usedPercent(row as PlatformAiQuotaVO)" :stroke-width="6" :color="quotaState(row as PlatformAiQuotaVO).color" /></template></el-table-column>
+        <el-table-column label="今日使用" prop="todayUsedQuota" width="100" align="right" />
+        <el-table-column label="本月使用" prop="monthUsedQuota" width="100" align="right" />
+        <el-table-column label="额度状态" width="110" align="center"><template #default="{ row }"><PlatformStatusTag :status="quotaState(row as PlatformAiQuotaVO).label" /></template></el-table-column>
+        <el-table-column label="操作" width="210" :fixed="actionFixed" align="right"><template #default="{ row }"><div class="actions"><el-button link type="primary" @click="openDialog(row as PlatformAiQuotaVO, 'grant')">赠送</el-button><el-button link type="warning" @click="openDialog(row as PlatformAiQuotaVO, 'deduct')">扣减</el-button><el-button link type="primary" @click="router.push(`/xiye-platform/ai-quota/record/${row.tenantId}`)">查看记录</el-button></div></template></el-table-column>
+        <template #empty><PlatformEmptyState title="暂无 AI 额度账户" description="新增商户后会初始化权益和 AI 额度。" /></template>
+      </el-table>
+      <pagination v-show="total > 0" v-model:page="query.pageNum" v-model:limit="query.pageSize" :total="total" @pagination="getList" />
     </section>
-
-    <pagination v-show="total > 0" v-model:page="query.pageNum" v-model:limit="query.pageSize" :total="total" @pagination="getList" />
 
     <el-dialog v-model="dialogVisible" :title="`${mode === 'grant' ? '赠送' : '扣减'} AI 额度`" width="520px" append-to-body>
       <div class="quota-dialog-head">
@@ -74,7 +64,10 @@ import PlatformEmptyState from '../components/PlatformEmptyState.vue';
 import PlatformPageHeader from '../components/PlatformPageHeader.vue';
 import PlatformStatusTag from '../components/PlatformStatusTag.vue';
 
+import { useResponsiveTable } from '../../composables/useResponsiveTable';
+
 const router = useRouter();
+const { primaryFixed, actionFixed } = useResponsiveTable();
 const loading = ref(false);
 const submitting = ref(false);
 const total = ref(0);
@@ -160,19 +153,19 @@ onMounted(getList);
   padding: 22px;
   background: #fff;
   border: 1px solid rgb(226 232 240 / 86%);
-  border-radius: 30px;
-  box-shadow: 0 18px 44px rgb(15 23 42 / 7%);
+  border-radius: 8px;
+  box-shadow: none;
 
   &.warning {
-    background: linear-gradient(145deg, #fff 0%, #fffaf0 100%);
+    background: #f7f8fa;
     border-color: #fedf89;
   }
 
   &.low,
   &.empty {
-    background: linear-gradient(145deg, #fff 0%, #fff8f7 100%);
+    background: #f7f8fa;
     border-color: #fecdca;
-    box-shadow: 0 18px 44px rgb(217 45 32 / 8%);
+    box-shadow: none;
   }
 }
 
@@ -222,7 +215,7 @@ onMounted(getList);
   margin-bottom: 16px;
   background: #f8fafc;
   border: 1px solid #edf2f7;
-  border-radius: 18px;
+  border-radius: 8px;
 
   span {
     color: #667085;
@@ -231,6 +224,15 @@ onMounted(getList);
 
 .wide-input {
   width: 100%;
+}
+
+.actions {
+  justify-content: flex-end;
+}
+
+.quota-dialog-head {
+  padding: 12px;
+  border-radius: 6px;
 }
 
 @media (max-width: 760px) {

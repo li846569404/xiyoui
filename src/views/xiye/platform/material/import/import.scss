@@ -1,0 +1,49 @@
+.import-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.summary-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid #e6eaee;
+  border-radius: 5px;
+  background: #fafbfc;
+}
+
+.summary-item span {
+  color: #8d959f;
+  font-size: 11px;
+}
+
+.summary-item strong {
+  overflow: hidden;
+  color: #343d48;
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.summary-item .mono {
+  font: 11px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.summary-item .ok {
+  color: #2c7a54;
+}
+
+.summary-item .warn {
+  color: #c27a22;
+}
+
+@media (max-width: 760px) {
+  .import-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

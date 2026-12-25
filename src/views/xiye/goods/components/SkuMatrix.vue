@@ -47,7 +47,10 @@ const props = defineProps<{
 const skuId = (sku: GoodsSku | MerchantGoodsSkuVO) => ('id' in sku ? sku.id : sku.skuId);
 const skuColor = (sku: GoodsSku | MerchantGoodsSkuVO) => ('color' in sku ? sku.color : sku.colorName || '默认颜色');
 const skuSize = (sku: GoodsSku | MerchantGoodsSkuVO) => ('size' in sku ? sku.size : sku.sizeName || '均码');
-const skuStock = (sku?: GoodsSku | MerchantGoodsSkuVO) => (sku && 'stock' in sku ? sku.stock : sku?.currentQty || 0);
+const skuStock = (sku?: GoodsSku | MerchantGoodsSkuVO) => {
+  if (!sku) return 0;
+  return 'stock' in sku ? sku.stock : sku.currentQty ?? 0;
+};
 const skuSalePrice = (sku: GoodsSku | MerchantGoodsSkuVO) => ('retailPrice' in sku ? sku.retailPrice : sku.salePrice || 0);
 const skuWarnStock = (sku: GoodsSku | MerchantGoodsSkuVO) => ('warningStock' in sku ? sku.warningStock : sku.warnStock || 0);
 
@@ -64,9 +67,9 @@ const findSku = (color: string, size: string) => props.skus.find((sku) => skuCol
 }
 
 .matrix-table {
-  overflow: hidden;
-  border: 1px solid #e2e8f0;
-  border-radius: 22px;
+  overflow: auto;
+  border: 1px solid #e8eaed;
+  border-radius: 6px;
 }
 
 .matrix-head,
@@ -84,8 +87,8 @@ const findSku = (color: string, size: string) => props.skus.find((sku) => skuCol
 .matrix-head span,
 .matrix-row strong,
 .sku-cell {
-  min-height: 72px;
-  padding: 12px;
+  min-height: 52px;
+  padding: 8px 12px;
   border-right: 1px solid #e2e8f0;
   border-bottom: 1px solid #e2e8f0;
 }
@@ -132,7 +135,7 @@ const findSku = (color: string, size: string) => props.skus.find((sku) => skuCol
       gap: 10px;
       padding: 16px;
       border: 1px solid #e2e8f0;
-      border-radius: 20px;
+      border-radius: 6px;
       background: #fff;
     }
 

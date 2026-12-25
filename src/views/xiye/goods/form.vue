@@ -1,14 +1,9 @@
 <template>
-  <div class="form-page">
+  <div class="xiye-page form-page">
+    <XiyePageHeader :title="isEdit ? '编辑商品' : '新增商品'" description="维护商品基础信息，保存后继续维护 SKU 颜色、尺码和价格">
+      <template #actions><el-button icon="Back" @click="router.push('/xiye/goods')">返回列表</el-button></template>
+    </XiyePageHeader>
     <section class="form-card" v-loading="loading">
-      <div class="form-head">
-        <div>
-          <span class="eyebrow">{{ isEdit ? '编辑商品' : '新增商品' }}</span>
-          <h1>{{ isEdit ? form.goodsName || '编辑商品' : '创建新的服装 SPU' }}</h1>
-          <p>{{ isEdit ? '修改商品基础信息，SKU 规格和价格在下一步维护。' : '先保存商品基础信息，再进入 SKU 颜色尺码维护。' }}</p>
-        </div>
-        <el-button round icon="Back" @click="router.push('/xiye/goods')">返回列表</el-button>
-      </div>
 
       <el-form ref="formRef" :model="form" :rules="rules" label-position="top" class="goods-form">
         <div class="form-grid">
@@ -83,6 +78,7 @@ import { ElMessage } from 'element-plus';
 import { addMerchantGoods, getMerchantGoods, listMerchantGoodsCategory, updateMerchantGoods } from '@/api/xiye/merchant/goods';
 import type { MerchantGoodsCategoryVO, MerchantGoodsForm } from '@/api/xiye/merchant/goods/types';
 import { uploadMerchantOss } from '@/api/xiye/merchant/oss';
+import XiyePageHeader from '../components/XiyePageHeader.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -202,18 +198,20 @@ onMounted(() => {
 </script>
 
 <style scoped lang="scss">
+@use '../shared-page.scss';
+
 .form-page {
   display: grid;
 }
 
 .form-card {
   display: grid;
-  gap: 20px;
-  padding: 24px;
-  border: 1px solid rgba(226, 232, 240, 0.88);
-  border-radius: 30px;
-  background: rgba(255, 255, 255, 0.96);
-  box-shadow: 0 18px 48px rgba(15, 23, 42, 0.055);
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid #e8eaed;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: none;
 }
 
 .form-head {
@@ -250,9 +248,10 @@ onMounted(() => {
 .image-panel {
   display: grid;
   gap: 14px;
-  padding: 18px;
-  border-radius: 22px;
-  background: #f8fafc;
+  padding: 12px;
+  border: 1px solid #edf0f2;
+  border-radius: 6px;
+  background: #f7f8fa;
 }
 
 .image-meta {
@@ -281,7 +280,7 @@ onMounted(() => {
   justify-content: center;
   width: 160px;
   height: 160px;
-  border-radius: 22px;
+  border-radius: 6px;
   background: rgba(255, 255, 255, 0.9);
   border: 1px dashed rgba(148, 163, 184, 0.45);
   color: #94a3b8;
@@ -315,7 +314,6 @@ onMounted(() => {
 
 .primary-action {
   border: 0;
-  background: linear-gradient(135deg, #2563eb, #0ea5e9);
 }
 
 @media (max-width: 920px) {
@@ -327,7 +325,7 @@ onMounted(() => {
 @media (max-width: 680px) {
   .form-card {
     padding: 18px;
-    border-radius: 24px;
+    border-radius: 8px;
   }
 
   .form-head,

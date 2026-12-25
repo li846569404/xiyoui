@@ -1,6 +1,6 @@
 <template>
   <div class="platform-page">
-    <PlatformPageHeader eyebrow="Staff Accounts" title="员工账号管理" description="平台工作人员代商户查看、创建和维护员工账号，数据来自真实商户、门店与员工绑定。">
+    <PlatformPageHeader v-if="!embedded" title="员工查询" description="跨商户查看和维护真实员工账号及门店绑定。">
       <template #actions>
         <el-button type="primary" @click="openDrawer()">新增员工</el-button>
       </template>
@@ -10,7 +10,7 @@
       <el-input v-model="query.keyword" clearable placeholder="商户名称 / 员工姓名 / 手机号 / 登录账号" @keyup.enter="handleQuery">
         <template #prefix><el-icon><Search /></el-icon></template>
       </el-input>
-      <el-select v-model="query.tenantId" clearable placeholder="商户">
+      <el-select v-if="!embedded" v-model="query.tenantId" clearable placeholder="商户">
         <el-option v-for="item in merchantOptions" :key="item.tenantId" :label="item.label" :value="item.tenantId" />
       </el-select>
       <el-select v-model="query.storeId" clearable placeholder="门店">
@@ -55,13 +55,13 @@
         <el-table-column label="状态" width="110">
           <template #default="{ row }"><PlatformStatusTag :status="statusLabel(row.status)" /></template>
         </el-table-column>
-        <el-table-column label="操作" width="220" fixed="right">
+        <el-table-column label="操作" width="220">
           <template #default="{ row }">
             <PlatformActionMenu
               primary-text="编辑"
-              :items="staffActions(row)"
+              :items="staffActions(row as PlatformStaffVO)"
               @primary="openDrawer(row.userId)"
-              @command="(command) => handleAction(command, row)"
+              @command="(command) => handleAction(command, row as PlatformStaffVO)"
             />
           </template>
         </el-table-column>
@@ -93,7 +93,7 @@
     <el-drawer v-model="drawerVisible" :title="drawerTitle" size="440px" append-to-body>
       <el-form ref="formRef" :model="form" :rules="rules" label-position="top">
         <el-form-item label="所属商户" prop="tenantId">
-          <el-select v-model="form.tenantId" :disabled="Boolean(currentUserId)" @change="handleMerchantChange">
+          <el-select v-model="form.tenantId" :disabled="Boolean(currentUserId) || embedded" @change="handleMerchantChange">
             <el-option v-for="item in merchantOptions" :key="item.tenantId" :label="item.label" :value="item.tenantId" />
           </el-select>
         </el-form-item>
@@ -153,6 +153,8 @@ import PlatformEmptyState from '../components/PlatformEmptyState.vue';
 import PlatformPageHeader from '../components/PlatformPageHeader.vue';
 import PlatformStatusTag from '../components/PlatformStatusTag.vue';
 
+const props = withDefaults(defineProps<{ embedded?: boolean; tenantId?: string }>(), { embedded: false, tenantId: '' });
+
 const roleOptions = [
   { label: '店长', value: 'manager' },
   { label: '收银员', value: 'cashier' },
@@ -184,7 +186,7 @@ const allStores = ref<Array<{ storeId: string | number; tenantId: string; storeN
 const query = reactive<PlatformStaffQuery>({
   pageNum: 1,
   pageSize: 10,
-  tenantId: '',
+  tenantId: props.tenantId,
   keyword: '',
   storeId: undefined,
   staffRole: '',
@@ -222,8 +224,7 @@ const statusLabel = (status?: string) => (status === 'disabled' ? '禁用' : '�
 
 const staffActions = (row: PlatformStaffVO) => [
   { label: '重置密码', command: 'reset' },
-  { label: row.status === 'normal' ? '禁用' : '启用', command: row.status === 'normal' ? 'disable' : 'enable' },
-  { label: '查看权限', command: 'permission', divided: true }
+  { label: row.status === 'normal' ? '禁用' : '启用', command: row.status === 'normal' ? 'disable' : 'enable' }
 ];
 
 const formatDateTime = (value?: string) => (value ? value.replace('T', ' ').slice(0, 19) : '暂无登录');
@@ -231,7 +232,7 @@ const formatDateTime = (value?: string) => (value ? value.replace('T', ' ').slic
 const resetForm = () => {
   currentUserId.value = undefined;
   Object.assign(form, {
-    tenantId: merchantOptions.value[0]?.tenantId || '',
+    tenantId: props.tenantId || merchantOptions.value[0]?.tenantId || '',
     storeId: undefined,
     nickName: '',
     phoneNumber: '',
@@ -260,7 +261,7 @@ const loadOptions = async () => {
     storeName: item.storeName
   }));
   if (!form.tenantId) {
-    form.tenantId = merchantOptions.value[0]?.tenantId || '';
+    form.tenantId = props.tenantId || merchantOptions.value[0]?.tenantId || '';
     form.storeId = currentStoreOptions.value[0]?.storeId;
   }
 };
@@ -285,7 +286,7 @@ const resetQuery = () => {
   Object.assign(query, {
     pageNum: 1,
     pageSize: 10,
-    tenantId: '',
+    tenantId: props.tenantId,
     keyword: '',
     storeId: undefined,
     staffRole: '',
@@ -340,10 +341,6 @@ const submitStaff = async () => {
 };
 
 const handleAction = async (command: string, row: PlatformStaffVO) => {
-  if (command === 'permission') {
-    ElMessage.info(`${row.nickName || row.userName} 的权限查看功能开发中`);
-    return;
-  }
   if (command === 'reset') {
     resetUserId.value = row.userId;
     resetPassword.value = 'Xiyo@123456';
@@ -369,6 +366,10 @@ const submitResetPassword = async () => {
   }
 };
 
+watch(() => props.tenantId, value => {
+  query.tenantId = value;
+  handleQuery();
+});
 onMounted(async () => {
   await loadOptions();
   await getList();
@@ -388,8 +389,8 @@ onMounted(async () => {
   padding: 18px;
   background: #fff;
   border: 1px solid #e4e7ec;
-  border-radius: 24px;
-  box-shadow: 0 14px 34px rgb(15 23 42 / 7%);
+  border-radius: 8px;
+  box-shadow: none;
 
   p {
     margin: 0;

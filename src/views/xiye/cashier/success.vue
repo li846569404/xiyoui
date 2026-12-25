@@ -1,6 +1,10 @@
 <template>
   <div class="result-page">
-    <section class="success-card">
+    <section v-if="loadError" class="success-card">
+      <el-alert :title="loadError" type="error" :closable="false" show-icon />
+      <div class="actions"><el-button @click="load">重试</el-button><el-button type="primary" @click="router.push('/xiye/cashier')">返回收银台</el-button></div>
+    </section>
+    <section v-else-if="order" class="success-card">
       <div class="success-icon">
         <el-icon><CircleCheck /></el-icon>
       </div>
@@ -14,7 +18,7 @@
         <span>完成时间</span><strong>{{ order?.soldAt || '-' }}</strong>
       </div>
       <div class="actions">
-        <el-button size="large" :disabled="!order" @click="router.push(`/xiye/cashier/receipt/${route.params.orderId}`)">打印小票</el-button>
+        <el-button size="large" :disabled="!order" @click="router.push(`/xiye/cashier/receipt/${route.params.orderId}`)">小票预览</el-button>
         <el-button size="large" :disabled="!order" @click="router.push(`/xiye/order/detail/${route.params.orderId}`)">查看订单</el-button>
         <el-button type="primary" size="large" @click="router.push('/xiye/cashier')">继续收银</el-button>
       </div>
@@ -31,13 +35,21 @@ const route = useRoute();
 const router = useRouter();
 const order = ref<SaleOrder>();
 const totalQty = computed(() => order.value?.items.reduce((sum, item) => sum + item.quantity, 0) || 0);
+const loadError = ref('');
 
-onMounted(async () => {
-  const res = await getSaleReceipt(String(route.params.orderId));
-  if (res.data) {
+async function load() {
+  loadError.value = '';
+  try {
+    const res = await getSaleReceipt(String(route.params.orderId));
+    if (!res.data) throw new Error('收银结果不存在或无权查看');
     order.value = toReceiptOrder(res.data);
+  } catch (error) {
+    order.value = undefined;
+    loadError.value = error instanceof Error ? error.message : '收银结果加载失败';
   }
-});
+}
+
+onMounted(load);
 </script>
 
 <style scoped lang="scss">
@@ -55,8 +67,8 @@ onMounted(async () => {
   text-align: center;
   background: #fff;
   border: 1px solid #edf0f5;
-  border-radius: 32px;
-  box-shadow: 0 22px 60px rgb(16 24 40 / 9%);
+  border-radius: 8px;
+  box-shadow: none;
 
   p {
     margin: 12px 0 4px;
@@ -80,7 +92,7 @@ onMounted(async () => {
   font-size: 36px;
   color: #12b76a;
   background: #ecfdf3;
-  border-radius: 24px;
+  border-radius: 8px;
 }
 
 .amount {

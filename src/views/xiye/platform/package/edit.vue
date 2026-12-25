@@ -2,8 +2,8 @@
   <div class="form-page">
     <section class="form-card wide">
       <p>{{ isCreate ? '新增套餐' : '编辑套餐' }}</p>
-      <h1>{{ form.packageName || '西野序套餐' }}</h1>
-      <el-alert title="套餐数据会保存到 xiyo_package，商户权益调整会引用这里的套餐编码与权益配置。" type="info" :closable="false" show-icon />
+      <h1>{{ form.packageName || 'OOTD套餐' }}</h1>
+      <el-alert title="商户权益调整会引用这里的套餐编码与权益配置。" type="info" :closable="false" show-icon />
       <el-form ref="formRef" :model="form" :rules="rules" label-position="top" class="package-form">
         <section class="form-section">
           <div class="form-section-title">
@@ -179,7 +179,7 @@ onMounted(loadDetail);
   padding: 14px;
   background: #fff;
   border: 1px solid #edf2f7;
-  border-radius: 18px;
+  border-radius: 8px;
 
   span {
     color: #344054;

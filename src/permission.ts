@@ -67,8 +67,8 @@ const hasRouteMarker = (routes: any[], side: 'platform' | 'merchant'): boolean =
   return routes.some((route) => {
     const text = routeText(route);
     const matched = side === 'platform'
-      ? /xiye-platform|xiyo-platform|西野序平台|平台商户/.test(text)
-      : /(^|\/)(xiye|xiyo-merchant)|西野序商户端|商户端权限/.test(text);
+      ? /xiye-platform|xiyo-platform|(?:OOTD|西野序)平台|平台商户/.test(text)
+      : /(^|\/)(xiye|xiyo-merchant)|(?:OOTD|西野序)商户端|商户端权限/.test(text);
     return matched || (route.children?.length ? hasRouteMarker(route.children, side) : false);
   });
 };
@@ -89,17 +89,18 @@ const hasRouteAccess = (to: any) => {
   const roles = useUserStore().roles || [];
   const permissions = useUserStore().permissions || [];
   return to.matched.every((record: any) => {
+    const recordRoles = record.meta?.roles || record.roles || [];
+    const recordPerms = record.meta?.permissions || record.permissions || [];
+    const rolePass = !recordRoles.length || recordRoles.some((role: string) => roles.includes(role) || roles.includes('admin'));
+    const permPass = !recordPerms.length || recordPerms.some((perm: string) => permissions.includes('*:*:*') || permissions.includes(perm));
+    if (!rolePass || !permPass) return false;
     if (typeof record.path === 'string' && record.path.startsWith('/xiye-platform')) {
       return isPlatformPortalUser();
     }
     if (typeof record.path === 'string' && record.path.startsWith('/xiye')) {
       return isMerchantPortalUser();
     }
-    const recordRoles = record.roles || [];
-    const recordPerms = record.permissions || [];
-    const rolePass = !recordRoles.length || recordRoles.some((role: string) => roles.includes(role) || roles.includes('admin'));
-    const permPass = !recordPerms.length || recordPerms.some((perm: string) => permissions.includes('*:*:*') || permissions.includes(perm));
-    return rolePass && permPass;
+    return true;
   });
 };
 
@@ -202,6 +203,13 @@ router.beforeEach(async (to, from) => {
       return `${loginPath}?redirect=${redirect}`; // 否则全部重定向到登录页
     }
   }
+});
+
+router.beforeResolve((to) => {
+  if ((to.path.startsWith('/xiye') || to.path.startsWith('/xiye-platform')) && !hasRouteAccess(to)) {
+    return { path: '/401', replace: true };
+  }
+  return true;
 });
 
 router.afterEach(() => {

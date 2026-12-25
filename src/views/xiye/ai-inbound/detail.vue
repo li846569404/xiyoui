@@ -137,7 +137,7 @@ onMounted(() => {
 .image-strip {
   border: 1px solid rgba(226, 232, 240, 0.88);
   background: rgba(255, 255, 255, 0.96);
-  box-shadow: 0 18px 48px rgba(15, 23, 42, 0.055);
+  box-shadow: none;
 }
 
 .detail-head {
@@ -145,7 +145,7 @@ onMounted(() => {
   justify-content: space-between;
   gap: 18px;
   padding: 24px;
-  border-radius: 28px;
+  border-radius: 8px;
 
   h1,
   p {
@@ -176,13 +176,13 @@ onMounted(() => {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
   padding: 16px;
-  border-radius: 26px;
+  border-radius: 8px;
 }
 
 .image-card {
   overflow: hidden;
-  border-radius: 20px;
-  background: linear-gradient(135deg, #eff6ff, #f8fafc);
+  border-radius: 8px;
+  background: #f7f8fa;
 
   img,
   .image-empty {
@@ -223,7 +223,7 @@ onMounted(() => {
   .detail-head {
     align-items: stretch;
     flex-direction: column;
-    border-radius: 24px;
+    border-radius: 8px;
   }
 
   .detail-actions,

@@ -89,8 +89,8 @@ const emitSearch = () => {
   cursor: pointer;
   background: #fff;
   border: 1px solid #edf0f5;
-  border-radius: 18px;
-  box-shadow: 0 10px 24px rgb(31 41 55 / 6%);
+  border-radius: 8px;
+  box-shadow: none;
   transition: 0.2s ease;
 
   &:hover {
@@ -102,23 +102,23 @@ const emitSearch = () => {
 .product-thumb {
   width: 58px;
   height: 58px;
-  border-radius: 18px;
-  background: linear-gradient(135deg, #eaf3ff, #f7fbff);
+  border-radius: 8px;
+  background: #f7f8fa;
 
   &.cyan {
-    background: linear-gradient(135deg, #dff7fb, #f8ffff);
+    background: #f7f8fa;
   }
 
   &.green {
-    background: linear-gradient(135deg, #e2f7ee, #fbfffd);
+    background: #f7f8fa;
   }
 
   &.rose {
-    background: linear-gradient(135deg, #ffe9ef, #fff9fb);
+    background: #f7f8fa;
   }
 
   &.amber {
-    background: linear-gradient(135deg, #fff1d8, #fffaf0);
+    background: #f7f8fa;
   }
 }
 

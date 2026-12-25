@@ -2,7 +2,7 @@
   <div v-loading="initializing" class="form-page">
     <section class="form-card">
       <p>{{ isEdit ? '编辑商户' : '新增商户' }}</p>
-      <h1>{{ isEdit ? form.merchantName || '编辑商户资料' : '开通西野序商户' }}</h1>
+      <h1>{{ isEdit ? form.merchantName || '编辑商户资料' : '开通OOTD商户' }}</h1>
       <el-alert
         :title="isEdit ? '编辑商户只会更新商户档案和套餐权益，不会修改 tenantId、老板账号、默认门店或老板密码。' : '平台开通商户会创建老板登录账号、默认门店和初始权益。请妥善保存初始密码，并通过安全渠道交给商户。'"
         type="info"
@@ -261,7 +261,7 @@ onMounted(async () => {
     padding: 14px;
     background: #f8fafc;
     border: 1px solid #eaecf0;
-    border-radius: 16px;
+    border-radius: 8px;
   }
 
   span,

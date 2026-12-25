@@ -92,7 +92,7 @@ const form = reactive<ProfitRule>({
     right: 0;
     bottom: 0;
     left: 0;
-    border-radius: 24px 24px 0 0;
+    border-radius: 8px 8px 0 0;
   }
 
   .form-grid {

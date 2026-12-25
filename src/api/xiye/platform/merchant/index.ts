@@ -27,7 +27,7 @@ export function getMerchant(id: string | number): AxiosPromise<PlatformMerchantV
   });
 }
 
-// 平台注册开通西野序商户
+// 平台注册开通OOTD商户
 export function registerMerchant(data: PlatformMerchantRegisterForm): AxiosPromise<PlatformMerchantRegisterVO> {
   return request({
     url: '/xiye/platform/merchant/register',

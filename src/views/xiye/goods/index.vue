@@ -1,83 +1,92 @@
 <template>
-  <div class="goods-page">
-    <section class="goods-hero">
-      <div>
-        <span class="eyebrow">西野序 · 衣令</span>
-        <h1>商品库存</h1>
-        <p>商品 SPU / SKU / 门店库存已接入真实数据，当前范围：{{ merchantContext.currentStoreName || '-' }}。</p>
-      </div>
-      <div class="hero-actions">
-        <el-button round icon="CollectionTag" @click="router.push('/xiye/goods/category')">分类管理</el-button>
-        <el-button round icon="Warning" @click="router.push('/xiye/goods/warning')">库存预警</el-button>
-        <el-button round icon="Tickets" @click="router.push('/xiye/goods/stock')">库存列表</el-button>
-        <el-button class="primary-action" type="primary" round icon="Plus" @click="router.push('/xiye/goods/add')">新增商品</el-button>
+  <div class="xiye-page goods-page">
+    <XiyePageHeader title="商品库存" :description="`当前范围：${merchantContext.currentStoreName || '-'}`">
+      <template #actions>
+        <el-button icon="CollectionTag" @click="router.push('/xiye/goods/category')">分类管理</el-button>
+        <el-button icon="Warning" @click="router.push('/xiye/goods/warning')">库存预警</el-button>
+        <el-button icon="Tickets" @click="router.push('/xiye/goods/stock')">SKU 库存</el-button>
+        <el-button type="primary" icon="Plus" @click="router.push('/xiye/goods/add')">新增商品</el-button>
+      </template>
+    </XiyePageHeader>
+
+    <section class="xiye-metrics" aria-label="商品库存摘要">
+      <div v-for="item in metrics" :key="item.label" class="xiye-metric">
+        <span>{{ item.label }}</span><strong>{{ item.value }}</strong><small>{{ item.tip }}</small>
       </div>
     </section>
 
-    <section class="metric-grid">
-      <article v-for="item in metrics" :key="item.label" class="metric-card">
-        <span>{{ item.label }}</span>
-        <strong>{{ item.value }}</strong>
-        <small>{{ item.tip }}</small>
-      </article>
-    </section>
-
-    <section class="filter-card">
-      <el-input v-model="query.keyword" class="keyword-input" size="large" clearable prefix-icon="Search" placeholder="搜索商品名称 / 款号 / 条码" @keyup.enter="handleQuery" />
-      <el-select v-model="query.categoryId" size="large" clearable placeholder="商品分类">
+    <section class="xiye-filter" aria-label="商品筛选">
+      <el-input v-model="query.keyword" class="xiye-filter-keyword" clearable prefix-icon="Search" placeholder="商品名称 / 款号 / 条码" @keyup.enter="handleQuery" />
+      <el-select v-model="query.categoryId" clearable placeholder="商品分类">
         <el-option v-for="item in categoryOptions" :key="item.categoryId" :label="item.categoryName" :value="item.categoryId" />
       </el-select>
-      <el-select v-model="query.stockStatus" size="large" clearable placeholder="库存状态">
+      <el-select v-model="query.stockStatus" clearable placeholder="库存状态">
         <el-option v-for="item in stockStatuses" :key="item.value" :label="item.label" :value="item.value" />
       </el-select>
-      <el-button type="primary" size="large" round @click="handleQuery">查询</el-button>
-      <el-button size="large" round @click="resetQuery">重置</el-button>
-      <div class="batch-actions">
-        <el-button round icon="Printer" @click="todoAction('批量打印标签')">批量打印标签</el-button>
-        <el-button round icon="Money" @click="todoAction('批量修改价格')">批量修改价格</el-button>
-        <el-button round icon="Download" @click="todoAction('批量导出')">批量导出</el-button>
+      <div class="xiye-filter-actions">
+        <el-button type="primary" icon="Search" @click="handleQuery">查询</el-button>
+        <el-button icon="Refresh" @click="resetQuery">重置</el-button>
       </div>
     </section>
 
-    <section v-loading="loading" class="goods-list">
-      <article v-for="goods in goodsList" :key="goods.spuId" class="goods-card">
-        <div class="goods-image">{{ goods.categoryName || '商品' }}</div>
-        <div class="goods-main">
-          <div class="goods-title">
-            <div>
-              <strong>{{ goods.goodsName || '未命名商品' }}</strong>
-              <span>款号 {{ goods.styleNo || '-' }} · {{ goods.categoryName || '未分类' }} · {{ goods.brand || '无品牌' }}</span>
+    <section class="xiye-table-panel">
+      <div v-if="loadError" class="xiye-error-state" role="alert"><span>{{ loadError }}</span><el-button size="small" @click="getList">重试</el-button></div>
+      <el-table v-loading="loading" :data="goodsList" row-key="spuId">
+        <el-table-column type="expand">
+          <template #default="{ row }">
+            <div class="xiye-expanded-content">
+              <el-table :data="row.skus" size="small" :show-header="true">
+                <el-table-column label="SKU 编码" prop="skuCode" min-width="150" />
+                <el-table-column label="条码" prop="barcode" min-width="140" />
+                <el-table-column label="颜色" min-width="100"><template #default="{ row: sku }">{{ sku.colorName || '默认颜色' }}</template></el-table-column>
+                <el-table-column label="尺码" min-width="90"><template #default="{ row: sku }">{{ sku.sizeName || '均码' }}</template></el-table-column>
+                <el-table-column label="当前库存" align="right" width="110"><template #default="{ row: sku }">{{ sku.currentQty || 0 }} 件</template></el-table-column>
+                <el-table-column label="可用库存" align="right" width="110"><template #default="{ row: sku }">{{ sku.availableQty || 0 }} 件</template></el-table-column>
+                <el-table-column label="零售价" align="right" width="110"><template #default="{ row: sku }">¥{{ Number(sku.salePrice || 0).toFixed(2) }}</template></el-table-column>
+              </el-table>
             </div>
-            <el-tag :type="statusType(goods.stockStatus)" effect="light">{{ stockStatusName(goods.stockStatus) }}</el-tag>
-          </div>
-          <div class="goods-stats">
-            <div><span>总库存</span><strong>{{ goods.totalStock || 0 }} 件</strong></div>
-            <div><span>可用库存</span><strong>{{ goods.availableStock || 0 }} 件</strong></div>
-            <div><span>SKU</span><strong>{{ goods.skuCount || 0 }} 个</strong></div>
-            <div><span>零售价</span><strong>{{ priceRange(goods.minSalePrice, goods.maxSalePrice) }}</strong></div>
-            <div><span>吊牌价</span><strong>{{ priceRange(goods.minTagPrice, goods.maxTagPrice) }}</strong></div>
-          </div>
-          <div class="sku-strip">
-            <span v-for="sku in goods.skus.slice(0, 4)" :key="sku.skuId">
-              {{ sku.colorName || '默认颜色' }} / {{ sku.sizeName || '均码' }} · {{ sku.currentQty || 0 }}件
-            </span>
-            <span v-if="goods.skus.length > 4">+{{ goods.skus.length - 4 }} 个 SKU</span>
-          </div>
-        </div>
-        <div class="card-actions">
-          <el-button round @click="router.push(`/xiye/goods/detail/${goods.spuId}`)">查看详情</el-button>
-          <el-button round @click="router.push(`/xiye/goods/edit/${goods.spuId}`)">编辑</el-button>
-          <el-button round @click="router.push('/xiye/label')">打印标签</el-button>
-          <el-button round :type="goods.status === 'disabled' ? 'success' : 'warning'" plain @click="toggleGoodsStatus(goods)">
-            {{ goods.status === 'disabled' ? '启用' : '停用' }}
-          </el-button>
-        </div>
-      </article>
-
-      <el-empty v-if="!loading && goodsList.length === 0" class="empty-state" description="暂无真实商品数据，请先完成 AI 确认入库或新增商品" />
+          </template>
+        </el-table-column>
+        <el-table-column label="商品" min-width="260" :fixed="primaryFixed">
+          <template #default="{ row }">
+            <div class="xiye-primary-cell">
+              <el-image v-if="directImage(row.mainImage)" class="xiye-sku-image" :src="directImage(row.mainImage)" fit="cover" lazy />
+              <div v-else class="xiye-sku-image goods-placeholder"><el-icon><Goods /></el-icon></div>
+              <div>
+                <strong :title="row.goodsName">{{ row.goodsName || '未命名商品' }}</strong>
+                <span>{{ row.styleNo || '-' }} · {{ row.categoryName || '未分类' }} · {{ row.brand || '无品牌' }}</span>
+              </div>
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column label="总库存" align="right" width="100"><template #default="{ row }"><span class="xiye-number">{{ row.totalStock || 0 }} 件</span></template></el-table-column>
+        <el-table-column label="可用库存" align="right" width="110"><template #default="{ row }"><span class="xiye-number">{{ row.availableStock || 0 }} 件</span></template></el-table-column>
+        <el-table-column label="SKU" prop="skuCount" align="right" width="80" />
+        <el-table-column label="零售价" align="right" min-width="140"><template #default="{ row }"><span class="xiye-number">{{ priceRange(row.minSalePrice, row.maxSalePrice) }}</span></template></el-table-column>
+        <el-table-column label="吊牌价" align="right" min-width="140"><template #default="{ row }"><span class="xiye-number">{{ priceRange(row.minTagPrice, row.maxTagPrice) }}</span></template></el-table-column>
+        <el-table-column label="库存状态" width="100" align="center">
+          <template #default="{ row }"><el-tag :type="statusType(row.stockStatus)" effect="light">{{ stockStatusName(row.stockStatus) }}</el-tag></template>
+        </el-table-column>
+        <el-table-column label="操作" width="190" :fixed="actionFixed" align="right">
+          <template #default="{ row }">
+            <div class="xiye-row-actions">
+              <el-button link type="primary" @click="router.push(`/xiye/goods/detail/${row.spuId}`)">详情</el-button>
+              <el-button link type="primary" @click="router.push(`/xiye/goods/edit/${row.spuId}`)">编辑</el-button>
+              <el-dropdown trigger="click" @command="(command: string) => handleGoodsCommand(command, row as MerchantGoodsVO)">
+                <el-button link type="primary">更多<el-icon><ArrowDown /></el-icon></el-button>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item :command="row.status === 'disabled' ? 'enable' : 'disable'">{{ row.status === 'disabled' ? '启用商品' : '停用商品' }}</el-dropdown-item>
+                  </el-dropdown-menu>
+                </template>
+              </el-dropdown>
+            </div>
+          </template>
+        </el-table-column>
+        <template #empty><el-empty description="暂无商品，请新增商品或完成 AI 确认入库" /></template>
+      </el-table>
+      <pagination v-show="total > 0" v-model:page="query.pageNum" v-model:limit="query.pageSize" :total="total" @pagination="getList" />
     </section>
-
-    <pagination v-show="total > 0" v-model:page="query.pageNum" v-model:limit="query.pageSize" :total="total" @pagination="getList" />
   </div>
 </template>
 
@@ -87,22 +96,20 @@ import { useRouter } from 'vue-router';
 import { changeMerchantGoodsStatus, listMerchantGoods, listMerchantGoodsCategory } from '@/api/xiye/merchant/goods';
 import type { MerchantGoodsCategoryVO, MerchantGoodsQuery, MerchantGoodsVO } from '@/api/xiye/merchant/goods/types';
 import { useMerchantContextStore } from '@/store/modules/merchantContext';
+import XiyePageHeader from '../components/XiyePageHeader.vue';
+
+import { useResponsiveTable } from '../composables/useResponsiveTable';
 
 const router = useRouter();
 const merchantContext = useMerchantContextStore();
+const { primaryFixed, actionFixed } = useResponsiveTable();
 const loading = ref(false);
+const loadError = ref('');
 const total = ref(0);
 const goodsList = ref<MerchantGoodsVO[]>([]);
 const categoryOptions = ref<MerchantGoodsCategoryVO[]>([]);
 
-const query = reactive<MerchantGoodsQuery>({
-  pageNum: 1,
-  pageSize: 10,
-  keyword: '',
-  categoryId: undefined,
-  stockStatus: ''
-});
-
+const query = reactive<MerchantGoodsQuery>({ pageNum: 1, pageSize: 10, keyword: '', categoryId: undefined, stockStatus: '' });
 const stockStatuses = [
   { label: '正常', value: 'normal' },
   { label: '低库存', value: 'low' },
@@ -115,7 +122,7 @@ const metrics = computed(() => {
   const stockTotal = goodsList.value.reduce((sum, item) => sum + (item.totalStock || 0), 0);
   const warningTotal = goodsList.value.reduce((sum, item) => sum + (item.warningSkuCount || 0), 0);
   return [
-    { label: '商品款数', value: `${total.value}`, tip: '真实 SPU 商品' },
+    { label: '商品款数', value: `${total.value}`, tip: '全部结果' },
     { label: '当前页 SKU', value: `${skuTotal}`, tip: '颜色尺码组合' },
     { label: '当前页库存', value: `${stockTotal}`, tip: merchantContext.currentStoreName || '当前门店' },
     { label: '当前页预警 SKU', value: `${warningTotal}`, tip: '低库存 / 零库存' }
@@ -127,52 +134,43 @@ const statusType = (status: string) => {
   if (status === 'zero' || status === 'disabled') return 'danger';
   return 'success';
 };
-
-const stockStatusName = (status: string) => stockStatuses.find((item) => item.value === status)?.label || status || '正常';
-
+const stockStatusName = (status: string) => stockStatuses.find(item => item.value === status)?.label || status || '正常';
+const directImage = (value?: string | number) => {
+  const image = String(value || '');
+  return /^(https?:|data:image|blob:)/.test(image) ? image : '';
+};
 const priceRange = (min?: number, max?: number) => {
-  if (min == null && max == null) {
-    return '-';
-  }
-  if (min === max || max == null) {
-    return `¥${Number(min || 0).toFixed(2)}`;
-  }
-  return `¥${Number(min || 0).toFixed(2)} - ¥${Number(max).toFixed(2)}`;
+  if (min == null && max == null) return '-';
+  if (min === max || max == null) return `¥${Number(min || 0).toFixed(2)}`;
+  return `¥${Number(min || 0).toFixed(2)}–${Number(max).toFixed(2)}`;
 };
 
 const getList = async () => {
   loading.value = true;
+  loadError.value = '';
   try {
-    if (!merchantContext.context) {
-      await merchantContext.loadContext();
-    }
-    const res = await listMerchantGoods({
-      ...query,
-      storeId: merchantContext.currentStoreId,
-      allStore: merchantContext.allStore
-    });
+    if (!merchantContext.context) await merchantContext.loadContext();
+    const res = await listMerchantGoods({ ...query, storeId: merchantContext.currentStoreId, allStore: merchantContext.allStore });
     goodsList.value = res.data?.rows || [];
     total.value = res.data?.total || 0;
+  } catch (error) {
+    loadError.value = error instanceof Error ? error.message : '商品加载失败，请重试';
   } finally {
     loading.value = false;
   }
 };
-
 const loadCategories = async () => {
   const res = await listMerchantGoodsCategory();
   categoryOptions.value = res.data || [];
 };
-
 const handleQuery = () => {
   query.pageNum = 1;
   getList();
 };
-
 const resetQuery = () => {
   Object.assign(query, { pageNum: 1, keyword: '', categoryId: undefined, stockStatus: '' });
   getList();
 };
-
 const toggleGoodsStatus = async (goods: MerchantGoodsVO) => {
   const nextStatus = goods.status === 'disabled' ? 'on_sale' : 'disabled';
   const actionText = nextStatus === 'disabled' ? '停用' : '启用';
@@ -185,9 +183,8 @@ const toggleGoodsStatus = async (goods: MerchantGoodsVO) => {
   ElMessage.success(`商品已${actionText}`);
   getList();
 };
-
-const todoAction = (name: string) => {
-  ElMessage.info(`${name}后续接真实业务接口`);
+const handleGoodsCommand = (_command: string, goods: MerchantGoodsVO) => {
+  toggleGoodsStatus(goods);
 };
 
 watch(
@@ -199,7 +196,6 @@ watch(
     }
   }
 );
-
 onMounted(() => {
   loadCategories();
   getList();
@@ -207,223 +203,19 @@ onMounted(() => {
 </script>
 
 <style scoped lang="scss">
-.goods-page {
-  display: grid;
-  gap: 18px;
-}
+@use '../shared-page.scss';
 
-.goods-hero,
-.metric-card,
-.filter-card,
-.goods-card {
-  border: 1px solid rgba(226, 232, 240, 0.88);
-  background: rgba(255, 255, 255, 0.96);
-  box-shadow: 0 18px 48px rgba(15, 23, 42, 0.055);
-}
-
-.goods-hero {
-  display: flex;
-  justify-content: space-between;
-  gap: 18px;
-  padding: 24px;
-  border-radius: 30px;
-
-  h1,
-  p {
-    margin: 0;
-  }
-
-  h1 {
-    margin-top: 8px;
-    color: #0f172a;
-    font-size: 28px;
-  }
-
-  p,
-  .eyebrow {
-    color: #64748b;
-  }
-}
-
-.hero-actions,
-.batch-actions,
-.card-actions,
-.sku-strip {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.primary-action {
-  border: 0;
-  background: linear-gradient(135deg, #2563eb, #0ea5e9);
-}
-
-.metric-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.metric-card {
-  display: grid;
-  gap: 8px;
-  padding: 20px;
-  border-radius: 26px;
-
-  span,
-  small {
-    color: #64748b;
-  }
-
-  strong {
-    color: #0f172a;
-    font-size: 28px;
-  }
-}
-
-.filter-card {
-  display: grid;
-  grid-template-columns: minmax(240px, 1fr) 180px 160px auto auto auto;
-  gap: 12px;
-  align-items: center;
-  padding: 16px;
-  border-radius: 26px;
-}
-
-.batch-actions {
+.xiye-row-actions {
   justify-content: flex-end;
+
+  .el-button + .el-button {
+    margin-left: 0;
+  }
 }
 
-.goods-list {
-  min-height: 280px;
-  display: grid;
-  gap: 14px;
-}
-
-.goods-card {
-  display: grid;
-  grid-template-columns: 104px minmax(0, 1fr) auto;
-  gap: 16px;
-  align-items: center;
-  padding: 18px;
-  border-radius: 26px;
-}
-
-.goods-image {
+.goods-placeholder {
   display: grid;
   place-items: center;
-  width: 104px;
-  height: 104px;
-  color: #175cd3;
-  font-weight: 700;
-  text-align: center;
-  border-radius: 24px;
-  background: linear-gradient(145deg, #eff8ff, #f8fafc);
-}
-
-.goods-main {
-  min-width: 0;
-  display: grid;
-  gap: 14px;
-}
-
-.goods-title {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-
-  strong,
-  span {
-    display: block;
-  }
-
-  strong {
-    color: #0f172a;
-    font-size: 18px;
-  }
-
-  span {
-    margin-top: 5px;
-    color: #64748b;
-  }
-}
-
-.goods-stats {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 10px;
-
-  div {
-    padding: 12px;
-    border-radius: 16px;
-    background: #f8fafc;
-  }
-
-  span,
-  strong {
-    display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  span {
-    color: #64748b;
-    font-size: 12px;
-  }
-
-  strong {
-    margin-top: 6px;
-    color: #0f172a;
-  }
-}
-
-.sku-strip span {
-  padding: 6px 10px;
-  color: #475467;
-  border-radius: 999px;
-  background: #f1f5f9;
-}
-
-.card-actions {
-  justify-content: flex-end;
-}
-
-.empty-state {
-  min-height: 280px;
-  border: 1px dashed #cbd5e1;
-  border-radius: 28px;
-  background: rgb(255 255 255 / 76%);
-}
-
-@media (max-width: 1180px) {
-  .metric-grid,
-  .goods-stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .filter-card,
-  .goods-card {
-    grid-template-columns: 1fr;
-  }
-
-  .goods-image {
-    width: 100%;
-    height: 86px;
-  }
-}
-
-@media (max-width: 760px) {
-  .goods-hero,
-  .goods-title {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .metric-grid,
-  .goods-stats {
-    grid-template-columns: 1fr;
-  }
+  color: #98a0aa;
 }
 </style>

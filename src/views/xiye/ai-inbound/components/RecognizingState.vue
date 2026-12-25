@@ -5,7 +5,7 @@
     </div>
     <span class="eyebrow">步骤 2 / 3</span>
     <h2>AI 正在识别进货信息</h2>
-    <p>正在模拟解析商品名称、款号、颜色尺码、数量和价格字段。</p>
+    <p>正在解析商品名称、款号、颜色尺码、数量和价格字段。</p>
     <el-progress :percentage="progress" :stroke-width="12" :show-text="false" />
     <div class="step-list">
       <div v-for="item in steps" :key="item" class="step-item">
@@ -36,9 +36,9 @@ const steps = ['识别图片文字', '匹配服装字段', '标记低置信度',
   gap: 16px;
   padding: 44px 28px;
   border: 1px solid rgba(226, 232, 240, 0.88);
-  border-radius: 30px;
+  border-radius: 8px;
   background: rgba(255, 255, 255, 0.96);
-  box-shadow: 0 18px 48px rgba(15, 23, 42, 0.055);
+  box-shadow: none;
   text-align: center;
 
   h2,
@@ -73,8 +73,8 @@ const steps = ['识别图片文字', '匹配服装字段', '标记低置信度',
     width: 48px;
     height: 48px;
     border-radius: 999px;
-    background: linear-gradient(135deg, #2563eb, #0ea5e9);
-    box-shadow: 0 0 0 16px rgba(37, 99, 235, 0.1);
+    background: var(--ootd-accent);
+    box-shadow: none;
   }
 }
 

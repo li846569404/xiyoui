@@ -55,11 +55,9 @@ const handleChange = (value: string | number) => {
   gap: 8px;
   height: 36px;
   padding: 0 10px;
-  margin-right: 10px;
-  border: 1px solid rgba(226, 232, 240, 0.9);
-  border-radius: 18px;
-  background: rgba(255, 255, 255, 0.92);
-  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.06);
+  border: 1px solid var(--ootd-border, #e9eaed);
+  border-radius: 6px;
+  background: #fff;
 }
 
 .selector-dot {
@@ -68,7 +66,6 @@ const handleChange = (value: string | number) => {
   height: 8px;
   border-radius: 999px;
   background: #12b76a;
-  box-shadow: 0 0 0 4px rgba(18, 183, 106, 0.1);
 }
 
 .selector-input {
@@ -83,9 +80,15 @@ const handleChange = (value: string | number) => {
   box-shadow: none;
 }
 
-@media (max-width: 980px) {
+@media (max-width: 640px) {
   .xiye-store-selector {
-    display: none;
+    gap: 6px;
+    max-width: 148px;
+    padding: 0 8px;
+  }
+
+  .selector-input {
+    width: 108px;
   }
 }
 </style>

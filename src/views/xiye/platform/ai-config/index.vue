@@ -1,30 +1,60 @@
 <template>
   <div class="platform-page ai-config-page">
     <PlatformPageHeader
-      eyebrow="AI Gateway"
-      title="AI 接口配置"
-      description="集中配置西野序 · 衣令的 NewAPI / OpenAI-Compatible 视觉模型接口；API Key 只保存在平台后台，商户端不会看到密钥。"
-    >
-      <template #actions>
-        <el-button :loading="testing" icon="Connection" @click="handleTest">测试连接</el-button>
-        <el-button type="primary" :loading="saving" icon="Check" @click="handleSave">保存配置</el-button>
-      </template>
-    </PlatformPageHeader>
-
-    <el-alert
-      class="security-alert"
-      title="安全提示：API Key 默认脱敏显示；如果不填写新的 API Key，保存时会继续保留后端已有密钥。"
-      type="info"
-      :closable="false"
-      show-icon
+      title="AI 接口与提示词"
+      description="统一维护 AI 接口连接；OCR、穿搭生图、人物报告与五官风格按业务选择模型、提示词和生成策略。"
     />
 
-    <section v-loading="loading" class="panel-grid">
+    <section class="shared-connection" aria-label="公共 AI 接口连接">
+      <div class="shared-connection-head">
+        <div>
+          <h2>公共接口连接</h2>
+          <p>所有 AI 业务共用同一组 Base URL 和 API Key。密钥脱敏显示，留空保留已有密钥。</p>
+        </div>
+        <el-tag :type="connection.apiKey ? 'success' : 'info'" effect="light">
+          {{ connection.apiKey ? '密钥已配置' : '密钥未配置' }}
+        </el-tag>
+      </div>
+      <el-form label-position="top" class="shared-connection-form" v-loading="connectionLoading">
+        <el-form-item label="API Base URL">
+          <el-input v-model.trim="connection.baseUrl" placeholder="https://your-newapi-domain/v1" clearable />
+        </el-form-item>
+        <el-form-item label="API Key">
+          <el-input
+            v-model="connection.apiKey"
+            type="password"
+            show-password
+            autocomplete="new-password"
+            placeholder="留空则保留后端已有 API Key"
+            clearable
+          />
+        </el-form-item>
+        <div class="shared-connection-actions">
+          <el-button :loading="connectionLoading" icon="Refresh" @click="loadConnection">重新加载</el-button>
+          <el-button type="primary" :loading="connectionSaving" icon="Check" @click="handleSaveConnection">保存公共连接</el-button>
+        </div>
+      </el-form>
+    </section>
+
+    <el-tabs v-model="activeTab" class="ai-tabs">
+      <el-tab-pane label="OCR 识别" name="ocr">
+        <div class="tab-toolbar">
+          <div>
+            <strong>OCR 识别</strong>
+            <span>使用公共连接，保留视觉识别模型、额度和连通测试。</span>
+          </div>
+          <div class="toolbar-actions">
+            <el-button :loading="testing" icon="Connection" @click="handleTest">测试连接</el-button>
+            <el-button type="primary" :loading="saving" icon="Check" @click="handleSave">保存配置</el-button>
+          </div>
+        </div>
+
+        <section v-loading="loading" class="panel-grid">
       <div class="content-card">
         <div class="card-title">
           <div>
-            <h2>接口连接</h2>
-            <p>配置平台统一使用的 AI 视觉识别接口。</p>
+            <h2>识别模型与模式</h2>
+            <p>使用页面顶部的公共接口连接，此处仅配置 OCR 模型与识别开关。</p>
           </div>
           <el-tag :type="form.enabled ? 'success' : 'info'" effect="light">{{ form.enabled ? '已启用' : '未启用' }}</el-tag>
         </div>
@@ -41,22 +71,6 @@
               </el-select>
             </el-form-item>
           </div>
-
-          <el-form-item label="API Base URL">
-            <el-input v-model="form.baseUrl" placeholder="https://your-newapi-domain/v1" clearable />
-          </el-form-item>
-
-          <el-form-item label="API Key">
-            <el-input
-              v-model="form.apiKey"
-              type="password"
-              show-password
-              autocomplete="new-password"
-              placeholder="留空则保留后端已有 API Key"
-              clearable
-            />
-            <div class="field-tip">当前状态：{{ apiKeyState }}</div>
-          </el-form-item>
 
           <el-form-item label="模型名称">
             <el-input v-model="form.model" placeholder="例如 gpt-4o-mini / qwen-vl-plus / 你的视觉模型名" clearable />
@@ -121,23 +135,41 @@
         <div><span>模型</span><strong>{{ testResult.model || '-' }}</strong></div>
         <div><span>耗时</span><strong>{{ testResult.latencyMs ?? 0 }} ms</strong></div>
       </div>
-    </section>
+        </section>
+      </el-tab-pane>
+      <el-tab-pane label="穿搭生图" name="outfit" lazy>
+        <OutfitImageConfig />
+      </el-tab-pane>
+      <el-tab-pane label="人物报告" name="portrait" lazy>
+        <PortraitReportConfig />
+      </el-tab-pane>
+      <el-tab-pane label="五官风格 / 模特" name="style" lazy>
+        <StyleModelConfig />
+      </el-tab-pane>
+    </el-tabs>
   </div>
 </template>
 
 <script setup name="XiyePlatformAiConfig" lang="ts">
 import { ElMessage } from 'element-plus';
-import { getAiConfig, saveAiConfig, testAiConfig } from '@/api/xiye/platform/ai-config';
-import type { AiConfigForm, AiConfigTestVO } from '@/api/xiye/platform/ai-config/types';
+import { getAiConfig, getAiConnection, saveAiConfig, saveAiConnection, testAiConfig } from '@/api/xiye/platform/ai-config';
+import type { AiConfigForm, AiConfigTestVO, AiConnectionForm } from '@/api/xiye/platform/ai-config/types';
 import PlatformPageHeader from '../components/PlatformPageHeader.vue';
+import OutfitImageConfig from './components/OutfitImageConfig.vue';
+import PortraitReportConfig from './components/PortraitReportConfig.vue';
+import StyleModelConfig from './components/StyleModelConfig.vue';
 
 const defaultPrompt =
   '识别服装进货单、聊天截图、Excel截图、吊牌或纸质清单。只返回JSON：{"items":[{"goodsName":null,"styleNo":null,"colorName":null,"sizeName":null,"qty":1,"costPrice":0,"salePrice":0,"tagPrice":0,"confidence":0.8,"warningMessage":""}],"warnings":[]}。无法识别填null，数量默认1，价格默认0，confidence范围0到1。';
 
+const activeTab = ref('ocr');
 const loading = ref(false);
 const saving = ref(false);
 const testing = ref(false);
 const testResult = ref<AiConfigTestVO>();
+const connectionLoading = ref(false);
+const connectionSaving = ref(false);
+const connection = reactive<AiConnectionForm>({ baseUrl: '', apiKey: '' });
 
 const form = reactive<AiConfigForm>({
   enabled: false,
@@ -154,7 +186,33 @@ const form = reactive<AiConfigForm>({
 });
 
 const promptLength = computed(() => form.prompt?.length || 0);
-const apiKeyState = computed(() => (form.apiKey ? '已配置，当前显示为脱敏值' : '未配置或将保留后端已有密钥'));
+const loadConnection = async () => {
+  connectionLoading.value = true;
+  try {
+    const res = await getAiConnection();
+    Object.assign(connection, {
+      baseUrl: res.data.baseUrl || '',
+      apiKey: res.data.apiKey || ''
+    });
+  } finally {
+    connectionLoading.value = false;
+  }
+};
+
+const handleSaveConnection = async () => {
+  connectionSaving.value = true;
+  try {
+    const res = await saveAiConnection({ ...connection });
+    Object.assign(connection, {
+      baseUrl: res.data.baseUrl || '',
+      apiKey: res.data.apiKey || ''
+    });
+    await loadConfig();
+    ElMessage.success('公共接口连接已保存，各 AI 业务将使用新连接');
+  } finally {
+    connectionSaving.value = false;
+  }
+};
 
 const loadConfig = async () => {
   loading.value = true;
@@ -204,14 +262,105 @@ const handleTest = async () => {
   }
 };
 
-onMounted(loadConfig);
+onMounted(() => {
+  void Promise.all([loadConfig(), loadConnection()]);
+});
 </script>
 
 <style scoped lang="scss">
 @use '../shared-page.scss';
 
-.security-alert {
-  border-radius: 18px;
+.shared-connection {
+  padding: 16px 18px;
+  margin-bottom: 16px;
+  background: #fff;
+  border: 1px solid #e9eaed;
+  border-radius: 8px;
+}
+
+.shared-connection-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 12px;
+
+  h2,
+  p {
+    margin: 0;
+  }
+
+  h2 {
+    color: #18181b;
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  p {
+    margin-top: 4px;
+    color: #71717a;
+    font-size: 13px;
+  }
+}
+
+.shared-connection-form {
+  display: grid;
+  grid-template-columns: minmax(260px, 1.4fr) minmax(240px, 1fr) auto;
+  align-items: end;
+  gap: 14px;
+
+  :deep(.el-form-item) {
+    margin-bottom: 0;
+  }
+}
+
+.shared-connection-actions {
+  display: flex;
+  gap: 8px;
+  padding-bottom: 1px;
+
+  :deep(.el-button + .el-button) {
+    margin-left: 0;
+  }
+}
+
+.ai-tabs {
+  :deep(.el-tabs__header) {
+    margin-bottom: 12px;
+  }
+}
+
+.tab-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  margin-bottom: 12px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+
+  strong,
+  span {
+    display: block;
+  }
+
+  strong {
+    color: #1f2329;
+  }
+
+  span {
+    margin-top: 4px;
+    color: #69707a;
+    font-size: 13px;
+  }
+}
+
+.toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .form-grid {
@@ -238,7 +387,7 @@ onMounted(loadConfig);
   padding: 16px;
   background: #f8fafc;
   border: 1px solid #edf2f7;
-  border-radius: 20px;
+  border-radius: 8px;
 
   strong,
   span {
@@ -265,7 +414,7 @@ onMounted(loadConfig);
     padding: 16px;
     background: #f8fafc;
     border: 1px solid #edf2f7;
-    border-radius: 18px;
+    border-radius: 8px;
   }
 
   span,
@@ -284,10 +433,25 @@ onMounted(loadConfig);
   }
 }
 
+@media (max-width: 1100px) {
+  .shared-connection-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .shared-connection-actions {
+    grid-column: 1 / -1;
+  }
+}
+
 @media (max-width: 760px) {
   .form-grid,
-  .result-grid {
+  .result-grid,
+  .shared-connection-form {
     grid-template-columns: 1fr;
+  }
+
+  .shared-connection-actions {
+    flex-wrap: wrap;
   }
 
   .switch-card {

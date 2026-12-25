@@ -1,563 +1,390 @@
 <template>
   <div class="xiye-dashboard">
-    <section class="top-shell">
-      <div class="merchant-block">
-        <span class="brand-mark">Xiyo</span>
-        <div>
-          <p class="eyebrow">西野序 · 衣令</p>
-          <h1>{{ merchantContext.context?.merchantName || '商户工作台' }}</h1>
-          <span class="store-note">当前范围：{{ merchantContext.currentStoreName || summary.currentStoreName || '-' }}</span>
+    <header class="store-band">
+      <div class="store-id">
+        <el-icon><Shop /></el-icon>
+        <b>{{ context.context?.merchantName || '我的门店' }}</b>
+        <time>{{ dateText }}</time>
+      </div>
+      <button class="refresh" title="刷新看板" aria-label="刷新看板" :disabled="loading" @click="reload">
+        <el-icon :class="{ 'is-loading': loading }"><Refresh /></el-icon>
+      </button>
+    </header>
+    <main class="desk">
+      <div class="headline">
+        <h1>经营概览</h1>
+        <div class="actions">
+          <button v-if="ops" @click="go('ai-inbound')">
+            <el-icon><DocumentAdd /></el-icon>
+            AI 识单入库
+          </button>
+          <button v-if="sales" class="primary" @click="go('cashier')">
+            <el-icon><Plus /></el-icon>
+            开单收银
+          </button>
         </div>
       </div>
-
-      <div class="top-actions">
-        <el-button :loading="loading" round icon="Refresh" @click="loadSummary">刷新</el-button>
-        <div class="status-pill is-sync">
-          <span></span>
-          云端同步正常
-        </div>
-        <div class="status-pill" :class="summary.printerStatus === 'online' ? 'is-print' : 'is-muted'">
-          <span></span>
-          {{ summary.printerStatus === 'online' ? '打印助手在线' : '打印暂未接入' }}
-        </div>
-        <div class="user-chip">
-          <el-avatar :size="36">{{ displayName.slice(0, 1) }}</el-avatar>
-          <strong>{{ displayName }}</strong>
-        </div>
+      <div v-if="error" class="blank">
+        {{ error }}
+        <button @click="reload">重新加载</button>
       </div>
-    </section>
-
-    <section v-loading="loading" class="overview-grid">
-      <article v-for="item in overview" :key="item.label" class="metric-tile">
-        <div class="metric-icon" :class="item.className">{{ item.icon }}</div>
-        <div class="metric-copy">
-          <span>{{ item.label }}</span>
-          <strong>{{ item.value }}</strong>
-          <small>
-            {{ item.tip }}
-            <em v-if="item.notReady">暂未接入</em>
-          </small>
-        </div>
-      </article>
-    </section>
-
-    <section class="main-grid">
-      <article class="panel ai-panel">
-        <div class="panel-head">
-          <div>
-            <h2>AI 入库</h2>
-            <p>今日识别和入库统计来自真实 AI 任务与入库单</p>
-          </div>
-          <el-button class="hero-action" type="primary" size="large" icon="Camera" round @click="router.push('/xiye/ai-inbound')">开始 AI 入库</el-button>
-        </div>
-        <div class="ai-stats">
-          <div>
-            <span>今日识别</span>
-            <strong>{{ summary.aiTodayRecognizeCount }} 张</strong>
-          </div>
-          <div>
-            <span>今日入库</span>
-            <strong>{{ summary.todayInboundQty }} 件</strong>
-          </div>
-          <div>
-            <span>AI 额度</span>
-            <strong>{{ summary.aiRemainQuota }} 次</strong>
-          </div>
-        </div>
-      </article>
-
-      <article class="panel cloud-panel">
-        <div class="panel-head compact">
-          <div>
-            <h2>云端经营状态</h2>
-            <p>门店上下文与真实库存数据已接入</p>
-          </div>
-        </div>
-        <div class="cloud-list">
-          <div>
-            <span>当前门店</span>
-            <strong>{{ merchantContext.currentStoreName || '-' }}</strong>
-          </div>
-          <div>
-            <span>SKU 数量</span>
-            <strong>{{ summary.skuCount }}</strong>
-          </div>
-          <div>
-            <span>库存总件数</span>
-            <strong>{{ summary.stockTotalQty }}</strong>
-          </div>
-          <div>
-            <span>云端同步</span>
-            <strong class="online">正常</strong>
-          </div>
-        </div>
-      </article>
-
-      <article class="panel label-panel">
-        <div class="panel-head compact">
-          <div>
-            <h2>标签打印</h2>
-            <p>打印任务数量读取真实标签任务，设备状态后续接打印助手</p>
-          </div>
-          <div class="online-tag" :class="{ muted: notReady('printer') }">{{ notReady('printer') ? '暂未接入' : '在线' }}</div>
-        </div>
-        <div class="label-content">
-          <div class="print-stats">
-            <div>
-              <span>今日打印</span>
-              <strong>{{ summary.todayLabelPrintCount }} 张</strong>
+      <div v-else-if="!summary" v-loading="true" class="blank">正在读取门店数据</div>
+      <template v-else>
+        <section class="metrics">
+          <article v-for="m in metrics" :key="m.title" class="panel metric">
+            <div class="between">
+              <span>{{ m.title }}</span>
+              <el-icon :class="m.tone"><component :is="m.icon" /></el-icon>
             </div>
-            <div>
-              <span>打印设备</span>
-              <strong>{{ notReady('printer') ? '未接入' : summary.printerStatus }}</strong>
+            <strong>{{ m.value }}</strong>
+            <div class="between">
+              <small>{{ m.note }}</small>
+              <svg v-if="m.spark" width="80" height="24" viewBox="0 0 80 24" :class="m.tone" aria-hidden="true">
+                <polyline
+                  :points="m.spark"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linejoin="round"
+                />
+              </svg>
             </div>
-          </div>
-          <div class="label-preview">
-            <strong>标签样例</strong>
-            <span>商品名 / 款号 / 颜色尺码</span>
-            <span>后续由标签任务生成</span>
-            <div class="barcode"></div>
-            <small>Xiyo Label</small>
+          </article>
+        </section>
+        <div class="dashboard-grid">
+          <article class="panel trend">
+            <div class="between">
+              <h2>销售趋势</h2>
+              <div class="period">
+                <button v-for="n in [7, 30]" :key="n" :aria-pressed="n === period" @click="period = n">
+                  近 {{ n }} 天
+                </button>
+              </div>
+            </div>
+            <div v-if="salesNote" class="blank">{{ salesNote }}</div>
+            <template v-else>
+              <div class="legend">
+                <i></i>
+                每日销售额
+                <i></i>
+                上一周期
+                <small>单位 · 元</small>
+              </div>
+              <SalesTrend
+                :days="days.slice(-period)"
+                :values="series.amounts.slice(-period)"
+                :previous="series.amounts.slice(-period * 2, -period)"
+              />
+            </template>
+          </article>
+          <article class="panel payment">
+            <div class="between">
+              <h2>收款分布</h2>
+              <button class="minor" @click="payToday = !payToday">
+                {{ payToday ? '今日' : '近 ' + period + ' 天' }}
+                <el-icon><ArrowDown /></el-icon>
+              </button>
+            </div>
+            <div class="payments">
+              <div class="donut" :style="{ background: ring }">
+                <div>
+                  <small>销售额</small>
+                  <strong>{{ salesNote ? '—' : money(distribution.total) }}</strong>
+                </div>
+              </div>
+              <div class="channels">
+                <div v-for="p in distribution.split" :key="p.name" class="between" :title="money(p.value)">
+                  <i :style="{ background: p.color }"></i>
+                  <span>{{ p.name }}</span>
+                  <b>{{ p.percent.toFixed(1) }}%</b>
+                </div>
+                <small v-if="!distribution.split.length">{{ salesNote || '暂无收款' }}</small>
+              </div>
+            </div>
+            <small v-if="distribution.split.length">按订单应收统计，组合支付单独列示</small>
+          </article>
+          <article v-if="ops" class="panel ranking">
+            <div class="between">
+              <h2>热销单品</h2>
+              <button class="minor" @click="go('goods')">
+                查看库存
+                <el-icon><ArrowRight /></el-icon>
+              </button>
+            </div>
+            <small>按最近 {{ flowCount }} 条库存流水中的销售出库件数排序</small>
+            <div class="rank-list">
+              <div class="rank-row column-label">
+                <span>排名</span>
+                <span>商品</span>
+                <span>规格</span>
+                <span>销量</span>
+              </div>
+              <div v-for="(row, i) in ranking" :key="row.id" class="rank-row">
+                <b>{{ i + 1 }}</b>
+                <div class="product">
+                  <el-icon><Goods /></el-icon>
+                  <div>
+                    {{ row.name }}
+                    <small>{{ row.style }}</small>
+                  </div>
+                </div>
+                <span>{{ row.spec || '—' }}</span>
+                <b>{{ row.sold }} 件</b>
+              </div>
+              <div v-if="!ranking.length" class="blank">{{ flowError || '近期暂无销售出库' }}</div>
+            </div>
+          </article>
+          <article v-else class="panel ranking">
+            <div class="between">
+              <h2>最近销售</h2>
+              <button v-if="sales" class="minor" @click="go('order')">
+                销售订单
+                <el-icon><ArrowRight /></el-icon>
+              </button>
+            </div>
+            <div v-for="order in orders.slice(0, 5)" :key="order.saleId" class="between activity">
+              <div>
+                {{ order.orderNo }}
+                <small>{{ order.saleTime }}</small>
+              </div>
+              <b>{{ money(order.receivableAmount) }}</b>
+            </div>
+            <div v-if="!orders.length" class="blank">{{ salesNote || '暂无订单' }}</div>
+          </article>
+          <div class="rail">
+            <article class="panel shortcuts">
+              <h2>快捷操作</h2>
+              <div class="tools">
+                <button v-for="tool in tools" :key="tool.path" @click="go(tool.path)">
+                  <el-icon :class="tool.tone"><component :is="tool.icon" /></el-icon>
+                  {{ tool.label }}
+                </button>
+              </div>
+            </article>
+            <article class="panel low">
+              <div class="between">
+                <h2>库存预警</h2>
+                <button v-if="ops" class="minor" @click="go('goods/warning')">
+                  全部 {{ summary.stockWarningCount }} 项
+                  <el-icon><ArrowRight /></el-icon>
+                </button>
+              </div>
+              <div v-for="row in warnings.slice(0, 3)" :key="row.skuId" class="between activity">
+                <div>
+                  {{ row.goodsName }}
+                  <small>{{ [row.styleNo, row.colorName, row.sizeName].filter(Boolean).join(' · ') }}</small>
+                </div>
+                <span class="remaining">余 {{ row.currentQty }} 件</span>
+              </div>
+              <p v-if="!warnings.length" class="note">
+                {{
+                  warningError ||
+                  (summary.stockWarningCount ? summary.stockWarningCount + ' 个低库存 SKU' : '当前没有低库存商品')
+                }}
+              </p>
+            </article>
           </div>
         </div>
-      </article>
-
-      <article class="panel alert-panel">
-        <div class="panel-head compact">
-          <div>
-            <h2>库存预警</h2>
-            <p>基于真实库存和预警库存统计</p>
-          </div>
+        <div class="foot">
+          <span>
+            今日入库
+            <b>{{ summary.todayInboundQty }} 件</b>
+          </span>
+          <span>
+            AI 识别
+            <b>{{ summary.aiTodayRecognizeCount }} 张</b>
+          </span>
+          <span>
+            AI 余额
+            <b>{{ summary.aiRemainQuota }} 次</b>
+          </span>
+          <span>
+            今日活跃门店
+            <b>{{ context.context?.stores?.length || 0 }} 家授权门店</b>
+          </span>
         </div>
-        <div class="alert-list">
-          <div class="alert-item">
-            <span>低库存 SKU</span>
-            <strong>{{ summary.stockWarningCount }}</strong>
-          </div>
-          <div class="alert-item">
-            <span>盘点待处理</span>
-            <strong>{{ summary.pendingStockCheckCount }}</strong>
-            <em v-if="notReady('stockCheck')">暂未接入</em>
-          </div>
-        </div>
-      </article>
-
-      <article class="panel hot-panel">
-        <div class="panel-head compact">
-          <div>
-            <h2>销售概览</h2>
-            <p>销售收银表尚未落地，本阶段返回 0 并标记暂未接入</p>
-          </div>
-          <div v-if="notReady('sales')" class="online-tag muted">暂未接入</div>
-        </div>
-        <div class="sales-grid">
-          <div>
-            <span>销售额</span>
-            <strong>{{ money(summary.todaySaleAmount) }}</strong>
-          </div>
-          <div>
-            <span>订单数</span>
-            <strong>{{ summary.todaySaleOrderCount }} 单</strong>
-          </div>
-          <div>
-            <span>销售件数</span>
-            <strong>{{ summary.todaySaleQty }} 件</strong>
-          </div>
-        </div>
-      </article>
-
-      <article class="panel quick-panel">
-        <div class="panel-head compact">
-          <div>
-            <h2>快捷操作</h2>
-            <p>常用经营动作入口</p>
-          </div>
-        </div>
-        <div class="quick-grid">
-          <el-button type="primary" size="large" icon="Camera" round @click="router.push('/xiye/ai-inbound')">拍照入库</el-button>
-          <el-button size="large" icon="Goods" round @click="router.push('/xiye/goods')">查看库存</el-button>
-          <el-button size="large" icon="Printer" round @click="router.push('/xiye/label')">打印标签</el-button>
-          <el-button size="large" icon="Shop" round @click="router.push('/xiye/store')">门店管理</el-button>
-        </div>
-      </article>
-    </section>
+      </template>
+    </main>
   </div>
 </template>
 
 <script setup name="XiyeDashboard" lang="ts">
-import { useRouter } from 'vue-router';
-import { getMerchantDashboardSummary } from '@/api/xiye/merchant/dashboard';
+import {
+  ArrowDown,
+  ArrowRight,
+  Box,
+  DocumentAdd,
+  Goods,
+  List,
+  Plus,
+  Refresh,
+  Shop,
+  ShoppingBag,
+  Tickets,
+  Wallet
+} from '@element-plus/icons-vue';
 import type { MerchantDashboardSummaryVO } from '@/api/xiye/merchant/dashboard/types';
+import type { MerchantStockWarningVO } from '@/api/xiye/merchant/goods/types';
+import type { SaleOrderListVO } from '@/api/xiye/order/types';
+import { getMerchantDashboardSummary } from '@/api/xiye/merchant/dashboard';
+import { listMerchantStockLog, listMerchantStockWarning } from '@/api/xiye/merchant/goods';
+import { listSaleOrder } from '@/api/xiye/order';
 import { useMerchantContextStore } from '@/store/modules/merchantContext';
-import { useUserStore } from '@/store/modules/user';
+import { checkPermi, checkRole } from '@/utils/permission';
+import { aggregateSales, datesThrough, money, rankSales } from './insights';
+import SalesTrend from './SalesTrend.vue';
 
 const router = useRouter();
-const userStore = useUserStore();
-const merchantContext = useMerchantContextStore();
-const loading = ref(false);
-const displayName = computed(() => userStore.nickname || '商户用户');
-
-const emptySummary = (): MerchantDashboardSummaryVO => ({
-  todaySaleAmount: 0,
-  todaySaleOrderCount: 0,
-  todaySaleQty: 0,
-  todayInboundQty: 0,
-  skuCount: 0,
-  stockTotalQty: 0,
-  stockWarningCount: 0,
-  aiTodayRecognizeCount: 0,
-  aiRemainQuota: 0,
-  todayLabelPrintCount: 0,
-  pendingStockCheckCount: 0,
-  printerStatus: 'not_ready',
-  sources: {}
+const context = useMerchantContextStore();
+const ops = computed(() => checkRole(['xiyo_owner', 'xiyo_manager', 'xiyo_warehouse']));
+const sales = computed(() => checkRole(['xiyo_owner', 'xiyo_manager', 'xiyo_cashier', 'xiyo_staff', 'xiyo_clerk']));
+const go = (path: string) => router.push('/xiye/' + path);
+const tools = computed(() =>
+  [
+    { label: '开单收银', path: 'cashier', icon: Wallet, tone: 'coral', show: sales.value },
+    { label: 'AI 识单', path: 'ai-inbound', icon: DocumentAdd, tone: 'amber', show: ops.value },
+    { label: '查库存', path: 'goods', icon: Box, tone: 'blue', show: ops.value },
+    { label: '店铺信息', path: 'shop/profile', icon: Shop, tone: 'sage', show: true },
+    { label: '销售订单', path: 'order', icon: Tickets, tone: 'plum', show: sales.value },
+    { label: '库存流水', path: 'goods/flow', icon: List, tone: 'coral', show: ops.value }
+  ].filter(item => item.show)
+);
+const loading = ref(true);
+const error = ref('');
+const summary = ref<MerchantDashboardSummaryVO>();
+const period = ref(7);
+const today = ref(new Date());
+const dateText = computed(() =>
+  today.value.toLocaleDateString('zh-CN', { month: 'long', day: 'numeric', weekday: 'short', year: 'numeric' })
+);
+const days = computed(() => datesThrough(today.value, 60));
+const orders = ref<SaleOrderListVO[]>([]);
+const ranking = ref<ReturnType<typeof rankSales>>([]);
+const flowCount = ref(0);
+const warnings = ref<MerchantStockWarningVO[]>([]);
+const flowError = ref('');
+const warningError = ref('');
+const salesNote = ref('');
+const series = computed(() => aggregateSales(orders.value, days.value));
+const payToday = ref(false);
+const distribution = computed(() =>
+  aggregateSales(orders.value, days.value.slice(payToday.value ? -1 : -period.value))
+);
+const ring = computed(() => {
+  let start = 0;
+  if (!distribution.value.split.length) return '#eeeae5';
+  return (
+    'conic-gradient(' +
+    distribution.value.split
+      .map(p => {
+        const offset = start;
+        start += p.percent;
+        return p.color + ' ' + offset + '% ' + start + '%';
+      })
+      .join(',') +
+    ')'
+  );
+});
+function spark(values: number[]) {
+  if (salesNote.value) return '';
+  const week = values.slice(-7);
+  const max = Math.max(...week, 1);
+  return week.map((n, i) => i * 13 + 1 + ',' + (22 - (n / max) * 19)).join(' ');
+}
+const metrics = computed(() => {
+  const data = summary.value!;
+  return [
+    {
+      title: '今日销售额',
+      icon: Wallet,
+      tone: 'coral',
+      value: money(data.todaySaleAmount),
+      note: '不含找零',
+      spark: spark(series.value.amounts)
+    },
+    {
+      title: '销售订单',
+      icon: Tickets,
+      tone: 'amber',
+      value: data.todaySaleOrderCount + ' 笔',
+      note: salesNote.value ? '今日订单' : '昨日 ' + series.value.counts.at(-2) + ' 笔',
+      spark: spark(series.value.counts)
+    },
+    {
+      title: '售出商品',
+      icon: ShoppingBag,
+      tone: 'sage',
+      value: data.todaySaleQty + ' 件',
+      note: salesNote.value ? '今日销量' : '昨日 ' + series.value.qty.at(-2) + ' 件',
+      spark: spark(series.value.qty)
+    },
+    {
+      title: '当前库存',
+      icon: Box,
+      tone: 'blue',
+      value: data.stockTotalQty + ' 件',
+      note: data.stockWarningCount + ' 个低库存 SKU',
+      spark: ''
+    }
+  ];
 });
 
-const summary = ref<MerchantDashboardSummaryVO>(emptySummary());
-
-const notReady = (key: string) => summary.value.sources?.[key] === 'not_ready';
-const money = (value?: number) => `¥${Number(value || 0).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-
-const overview = computed(() => [
-  { label: '今日销售额', value: money(summary.value.todaySaleAmount), tip: notReady('sales') ? '销售模块后续接入' : '今日真实收银统计', icon: '¥', className: 'blue', notReady: notReady('sales') },
-  { label: '今日订单', value: `${summary.value.todaySaleOrderCount} 单`, tip: notReady('sales') ? '销售模块后续接入' : '今日真实订单数', icon: '单', className: 'green', notReady: notReady('sales') },
-  { label: '今日入库件数', value: `${summary.value.todayInboundQty} 件`, tip: '来自真实入库单', icon: '入', className: 'rose', notReady: false },
-  { label: '当前库存', value: `${summary.value.stockTotalQty} 件`, tip: `${summary.value.stockWarningCount} 个低库存 SKU`, icon: '库', className: 'amber', notReady: false }
-]);
-
-const loadSummary = async () => {
+let version = 0;
+async function reload() {
+  const id = ++version;
+  error.value = '';
   loading.value = true;
+  summary.value = undefined;
+  today.value = new Date();
+  orders.value = [];
+  warnings.value = [];
+  ranking.value = [];
+  flowCount.value = 0;
+  salesNote.value = '';
+  flowError.value = '';
+  warningError.value = '';
   try {
-    if (!merchantContext.context) {
-      await merchantContext.loadContext();
-    }
-    const res = await getMerchantDashboardSummary({
-      storeId: merchantContext.currentStoreId,
-      allStore: merchantContext.allStore
-    });
-    summary.value = res.data || emptySummary();
+    if (!context.context) await context.loadContext();
+    if (id !== version) return;
+    const scope = { storeId: context.currentStoreId, allStore: context.allStore };
+    const [dashboard, history, flow, alerts] = await Promise.allSettled([
+      getMerchantDashboardSummary(scope),
+      checkPermi(['xiye:order:list'])
+        ? listSaleOrder({ ...scope, pageNum: 1, pageSize: 500, beginTime: days.value[0] + ' 00:00:00' })
+        : null,
+      ops.value ? listMerchantStockLog({ ...scope, pageNum: 1, pageSize: 100 }) : null,
+      ops.value ? listMerchantStockWarning(scope) : null
+    ]);
+    if (id !== version) return;
+    if (dashboard.status === 'rejected' || !dashboard.value.data) throw new Error();
+    summary.value = dashboard.value.data;
+    if (history.status === 'rejected') salesNote.value = '订单数据加载失败，请刷新';
+    else if (!history.value) salesNote.value = '当前账号没有订单查看权限';
+    else if (history.value.data.total > history.value.data.rows.length)
+      salesNote.value = '订单超过单页范围，请在销售订单中查看';
+    else orders.value = history.value.data.rows;
+    if (flow.status === 'fulfilled') {
+      const logs = flow.value?.data.rows || [];
+      ranking.value = rankSales(logs);
+      flowCount.value = logs.length;
+    } else flowError.value = '库存流水加载失败';
+    if (alerts.status === 'fulfilled') warnings.value = alerts.value?.data || [];
+    else warningError.value = '预警数据加载失败';
+  } catch {
+    if (id === version) error.value = '门店数据加载失败';
   } finally {
-    loading.value = false;
+    if (id === version) loading.value = false;
   }
-};
-
+}
 watch(
-  () => [merchantContext.currentStoreValue, merchantContext.context?.tenantId],
+  () => [context.currentStoreValue, context.context?.tenantId],
   () => {
-    if (merchantContext.context) {
-      loadSummary();
-    }
+    if (context.context) void reload();
   }
 );
-
-onMounted(() => {
-  loadSummary();
+onMounted(reload);
+onBeforeUnmount(() => {
+  version++;
 });
 </script>
-
-<style lang="scss" scoped>
-.xiye-dashboard {
-  display: flex;
-  flex-direction: column;
-  gap: 22px;
-  min-height: 100%;
-  padding: 2px;
-  color: var(--app-text-title);
-}
-
-.top-shell,
-.metric-tile,
-.panel {
-  border: 1px solid rgba(226, 232, 240, 0.88);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(255, 255, 255, 0.92));
-  box-shadow: 0 18px 48px rgba(15, 23, 42, 0.055);
-  backdrop-filter: blur(20px);
-}
-
-.top-shell {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 22px;
-  padding: 22px;
-  border-radius: 30px;
-}
-
-.merchant-block {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-
-  h1 {
-    margin: 3px 0;
-    font-size: 28px;
-  }
-}
-
-.brand-mark {
-  display: grid;
-  place-items: center;
-  width: 58px;
-  height: 58px;
-  color: #175cd3;
-  font-weight: 800;
-  border: 1px solid rgba(132, 202, 255, 0.82);
-  border-radius: 22px;
-  background: #eff8ff;
-}
-
-.eyebrow,
-.store-note {
-  margin: 0;
-  color: #667085;
-}
-
-.top-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 10px;
-}
-
-.status-pill,
-.plan-pill,
-.user-chip,
-.online-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 36px;
-  padding: 0 12px;
-  color: #344054;
-  border-radius: 999px;
-  background: #f8fafc;
-}
-
-.status-pill span {
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
-  background: #12b76a;
-}
-
-.status-pill.is-muted span {
-  background: #98a2b3;
-}
-
-.user-chip {
-  padding-left: 4px;
-  background: #fff;
-  border: 1px solid #e2e8f0;
-}
-
-.overview-grid,
-.main-grid {
-  display: grid;
-  gap: 18px;
-}
-
-.overview-grid {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-.metric-tile {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-height: 120px;
-  padding: 20px;
-  border-radius: 26px;
-}
-
-.metric-icon {
-  display: grid;
-  place-items: center;
-  flex: 0 0 46px;
-  width: 46px;
-  height: 46px;
-  font-weight: 800;
-  border-radius: 17px;
-
-  &.blue {
-    color: #175cd3;
-    background: #eff8ff;
-  }
-
-  &.green {
-    color: #087443;
-    background: #ecfdf3;
-  }
-
-  &.rose {
-    color: #c11574;
-    background: #fdf2fa;
-  }
-
-  &.amber {
-    color: #b54708;
-    background: #fffaeb;
-  }
-}
-
-.metric-copy {
-  min-width: 0;
-
-  span,
-  small {
-    color: #667085;
-  }
-
-  strong {
-    display: block;
-    margin: 7px 0;
-    font-size: 25px;
-  }
-
-  em {
-    margin-left: 6px;
-    color: #b54708;
-    font-style: normal;
-  }
-}
-
-.main-grid {
-  grid-template-columns: 1.2fr 0.8fr;
-  align-items: start;
-}
-
-.panel {
-  display: grid;
-  gap: 18px;
-  padding: 22px;
-  border-radius: 28px;
-}
-
-.panel-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-
-  h2 {
-    margin: 0;
-    font-size: 20px;
-  }
-
-  p {
-    margin: 6px 0 0;
-    color: #667085;
-  }
-}
-
-.ai-stats,
-.cloud-list,
-.print-stats,
-.alert-list,
-.sales-grid,
-.quick-grid {
-  display: grid;
-  gap: 12px;
-}
-
-.ai-stats {
-  grid-template-columns: repeat(3, 1fr);
-}
-
-.cloud-list,
-.sales-grid {
-  grid-template-columns: repeat(2, 1fr);
-}
-
-.ai-stats div,
-.cloud-list div,
-.print-stats div,
-.alert-item,
-.sales-grid div {
-  padding: 14px;
-  border-radius: 18px;
-  background: #f8fafc;
-
-  span,
-  em {
-    display: block;
-    color: #667085;
-    font-style: normal;
-  }
-
-  strong {
-    display: block;
-    margin-top: 7px;
-    font-size: 20px;
-  }
-}
-
-.online {
-  color: #087443;
-}
-
-.online-tag.muted {
-  color: #667085;
-}
-
-.label-content {
-  display: grid;
-  grid-template-columns: 1fr 180px;
-  gap: 14px;
-}
-
-.label-preview {
-  display: grid;
-  gap: 6px;
-  padding: 14px;
-  color: #344054;
-  border: 1px dashed #cbd5e1;
-  border-radius: 18px;
-  background: #fff;
-
-  strong {
-    color: #101828;
-  }
-
-  small {
-    color: #667085;
-    text-align: center;
-  }
-}
-
-.barcode {
-  height: 36px;
-  border-radius: 6px;
-  background: repeating-linear-gradient(90deg, #111827 0 2px, transparent 2px 5px, #111827 5px 6px, transparent 6px 10px);
-}
-
-.quick-grid {
-  grid-template-columns: repeat(2, 1fr);
-}
-
-@media (max-width: 1180px) {
-  .overview-grid,
-  .main-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 760px) {
-  .top-shell,
-  .panel-head,
-  .label-content {
-    grid-template-columns: 1fr;
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .overview-grid,
-  .main-grid,
-  .ai-stats,
-  .cloud-list,
-  .sales-grid,
-  .quick-grid {
-    grid-template-columns: 1fr;
-  }
-}
-</style>
+<style scoped lang="scss" src="./dashboard.scss"></style>

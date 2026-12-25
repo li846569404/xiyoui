@@ -21,7 +21,7 @@ export function listMerchantGoods(params: MerchantGoodsQuery): AxiosPromise<Page
   });
 }
 
-export function getMerchantGoods(spuId: string | number, params: MerchantGoodsQuery): AxiosPromise<MerchantGoodsVO> {
+export function getMerchantGoods(spuId: string | number, params: Omit<MerchantGoodsQuery, keyof PageQuery>): AxiosPromise<MerchantGoodsVO> {
   return request({
     url: `/xiye/merchant/goods/${spuId}`,
     method: 'get',
@@ -122,7 +122,7 @@ export function listMerchantStockLog(params: MerchantGoodsQuery): AxiosPromise<P
   });
 }
 
-export function listMerchantStockWarning(params: MerchantGoodsQuery): AxiosPromise<MerchantStockWarningVO[]> {
+export function listMerchantStockWarning(params: Omit<MerchantGoodsQuery, keyof PageQuery>): AxiosPromise<MerchantStockWarningVO[]> {
   return request({
     url: '/xiye/merchant/goods/stockWarning/list',
     method: 'get',

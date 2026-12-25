@@ -205,10 +205,10 @@ watch(
   val => {
     if (val === NavTypeEnum.TOP) {
       appStore.toggleSideBarHide(true);
-      permissionStore.setSidebarRouters(permissionStore.defaultRoutes as any);
+      if (permissionStore.defaultRoutes.length) permissionStore.setSidebarRouters(permissionStore.defaultRoutes as any);
     } else if (val === NavTypeEnum.LEFT) {
       appStore.toggleSideBarHide(false);
-      permissionStore.setSidebarRouters(permissionStore.defaultRoutes as any);
+      if (permissionStore.defaultRoutes.length) permissionStore.setSidebarRouters(permissionStore.defaultRoutes as any);
     } else if (val === NavTypeEnum.MIX) {
       appStore.toggleSideBarHide(false);
     }

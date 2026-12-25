@@ -24,9 +24,7 @@
       :summary="summary"
       :result="confirmResult"
       @restart="restart"
-      @print="router.push('/xiye/label/create')"
       @view-stock="router.push('/xiye/goods')"
-      @view-order="showInboundOrderTip"
     />
 
     <ProfitRuleDrawer v-model="profitVisible" @apply="handleProfitRule" />
@@ -285,14 +283,6 @@ const restart = () => {
   recognizeProgress.value = 0;
   step.value = 'home';
   loadOverview().catch(() => undefined);
-};
-
-const showInboundOrderTip = () => {
-  if (confirmResult.value?.inboundNo) {
-    ElMessage.info(`入库单 ${confirmResult.value.inboundNo} 已生成，入库单详情页后续接入。`);
-  } else {
-    ElMessage.info('入库单详情页后续接入。');
-  }
 };
 
 const loadOverview = async () => {
